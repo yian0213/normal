@@ -105,6 +105,16 @@ button{font-family:inherit}
 .dot.gold{background:var(--gold);box-shadow:0 0 8px var(--gold)}
 .dot.red{background:var(--red-soft);box-shadow:0 0 8px var(--red-soft)}
 .dot.green{background:var(--green);box-shadow:0 0 8px var(--green)}
+.dot.sync{background:#94a3b8;transition:background .25s ease, box-shadow .25s ease}
+.sync-chip[data-status="connecting"] .dot.sync{background:#ffd166;box-shadow:0 0 8px #ffd166;animation:syncBlink .9s ease-in-out infinite alternate}
+.sync-chip[data-status="pending"] .dot.sync{background:#ffd166;box-shadow:0 0 8px #ffd166;animation:syncBlink .6s ease-in-out infinite alternate}
+.sync-chip[data-status="ok"] .dot.sync{background:#2fbf8f;box-shadow:0 0 8px #2fbf8f}
+.sync-chip[data-status="off"] .dot.sync{background:#ff7a6e;box-shadow:0 0 8px #ff7a6e}
+.sync-chip[data-status="error"] .dot.sync{background:#ff7a6e;box-shadow:0 0 8px #ff7a6e}
+.sync-chip[data-status="ok"]{border-color:rgba(47,191,143,.4)}
+.sync-chip[data-status="off"],.sync-chip[data-status="error"]{border-color:rgba(255,122,110,.45)}
+.sync-chip[data-status="local"]{color:#9fb4c2}
+@keyframes syncBlink{from{opacity:.4}to{opacity:1}}
 
 .bowl-scene{
   position:relative;width:100%;max-width:680px;margin:2px auto 0;
@@ -510,6 +520,7 @@ button{font-family:inherit}
         <div class="stat-chip"><span class="dot gold"></span>剩餘 <b id="leftCount">35</b> 顆</div>
         <div class="stat-chip"><span class="dot red"></span>已抽出 <b id="drawnCount">0</b> 顆</div>
         <div class="stat-chip"><span class="dot green"></span>共 <b id="totalCount">35</b> 個獎品</div>
+        <div class="stat-chip sync-chip" id="syncChip" data-status="local" title="雲端同步狀態"><span class="dot sync"></span><span id="syncText">本機模式</span></div>
       </div>
 
       <div class="bowl-scene" id="bowlScene">
@@ -661,6 +672,48 @@ var SOUP = { cx: 320, cy: 252, rx: 280, ry: 108 };
 var reduceMotion = false;
 try { reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch(e){}
 
+/* ================= 雲端同步設定（Firebase） =================
+ * 多機同步步驟：
+ * 1. 到 https://console.firebase.google.com/ 建立專案（免費 Spark 方案即可）
+ * 2. 專案設定 → 你的應用程式 → 新增網頁應用程式 → 複製「SDK 設定和配置」裡的設定
+ * 3. 把設定值貼到下面 FIREBASE_CONFIG 的引號裡（五個欄位都要填）
+ * 4. 左側「Firestore Database」→ 建立資料庫 → 選「以正式模式啟動」→ 位置選 asia-east1
+ *    → 到「規則」分頁貼上：
+ *      rules_version = '2';
+ *      service cloud.firestore {
+ *        match /databases/{database}/documents {
+ *          match /rooms/{roomId} { allow read, write: if true; }
+ *        }
+ *      }
+ * 留空 = 不連雲端，只存在這台裝置的瀏覽器（原本的模式）。
+ * 細節與注意事項請看 README.md 的「多機同步」章節。
+ */
+var FIREBASE_CONFIG = {
+  apiKey: "AIzaSyDytq6uUUfpTtBdWC7s2KtpajgJMhDKEno",
+  authDomain: "ntnu-band-xmas.firebaseapp.com",
+  projectId: "ntnu-band-xmas",
+  storageBucket: "ntnu-band-xmas.firebasestorage.app",
+  messagingSenderId: "968030993877",
+  appId: "1:968030993877:web:fa98d20f988e4b38e5515c",
+  measurementId: "G-WH0QE2CJ5H"
+};
+var DEFAULT_ROOM_ID = 'main';          // 預設房間；網址加上 ?room=xxx 可切換成另一個房間
+var CLOUD_SDK_VERSION = '13.5.1';      // 使用的 Firebase JS SDK 版本（與 Firebase 主控台提供的一致）
+var CLOUD_SDK_BASE = 'https://www.gstatic.com/firebasejs/' + CLOUD_SDK_VERSION + '/';
+function resolveRoomId(){
+  try {
+    var p = new URLSearchParams(window.location.search).get('room');
+    if (p){
+      p = p.trim().replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
+      if (p) return p;
+    }
+  } catch(e){}
+  return DEFAULT_ROOM_ID;
+}
+var ROOM_ID = resolveRoomId();
+var CLOUD_ENABLED = !!(FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId);
+var PENDING_KEY = STORAGE_KEY + '-pending';
+
 /* ================= DOM ================= */
 function $(id){ return document.getElementById(id); }
 var el = {
@@ -672,15 +725,39 @@ var el = {
   badge: $('drawnBadge'), progress: $('progressFill'), recordList: $('recordList'),
   exportBtn: $('exportBtn'), clearBtn: $('clearBtn'),
   modal: $('modal'), modalTitle: $('modalTitle'), modalMsg: $('modalMsg'), modalOk: $('modalOk'), modalCancel: $('modalCancel'),
-  toast: $('toast')
+  toast: $('toast'),
+  syncChip: $('syncChip'), syncText: $('syncText')
 };
 
 /* ================= 狀態 ================= */
 var state = { total: DEFAULT_TOTAL, records: [], currentNo: null };
-var phase = 'idle';          // 'idle' | 'drawing'
+var phase = 'idle';          // 'idle' | 'drawing'（抽獎滾動中）| 'syncing'（等待雲端交易）
 var ballEls = new Map();     // 編號 -> 碗裡的湯圓元素
 var positions = [];          // 每個編號在碗裡的位置（依 total 計算）
 var drawTimer = null;
+var pendingPush = false;     // 離線時的本機變更，等恢復連線要推上雲端
+var commitInFlight = false;  // 本機發起的雲端交易進行中（此時先忽略 onSnapshot，由交易結果統一更新畫面）
+
+/* ================= 雲端同步狀態 ================= */
+var cloud = { ready: false, db: null, ref: null, tx: null };
+
+function setSyncStatus(status, text){
+  if (!el.syncChip) return;
+  el.syncChip.dataset.status = status;
+  el.syncText.textContent = text;
+  var tip = '雲端同步：' + text;
+  if (CLOUD_ENABLED) tip += '｜房間：' + ROOM_ID;
+  else tip += '｜尚未設定 Firebase，紀錄只存在這台裝置的瀏覽器';
+  el.syncChip.title = tip;
+}
+function savePending(){
+  try { localStorage.setItem(PENDING_KEY, pendingPush ? '1' : '0'); } catch(e){}
+}
+function markPending(){
+  pendingPush = true;
+  savePending();
+  setSyncStatus('off', '離線・暫存本機');
+}
 
 /* ================= 工具 ================= */
 function randInt(max){
@@ -722,6 +799,26 @@ function remaining(){
 }
 
 /* ================= 儲存 ================= */
+function sanitizeState(raw){
+  var total = parseInt(raw && raw.total, 10);
+  if (!isFinite(total)) total = DEFAULT_TOTAL;
+  total = Math.max(MIN_TOTAL, Math.min(MAX_TOTAL, total));
+  var seen = new Set();
+  var recs = [];
+  if (raw && Array.isArray(raw.records)){
+    raw.records.forEach(function(r){
+      var no = r && parseInt(r.no, 10);
+      if (isFinite(no) && no >= 1 && no <= total && !seen.has(no)){
+        seen.add(no);
+        recs.push({ no: no, time: typeof r.time === 'string' ? r.time : new Date().toISOString() });
+      }
+    });
+  }
+  return { total: total, records: recs };
+}
+function stateSig(s){
+  return s.total + '|' + s.records.map(function(r){ return r.no + '@' + r.time; }).join(',');
+}
 function save(){
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ total: state.total, records: state.records }));
@@ -730,31 +827,18 @@ function save(){
 function load(){
   try {
     var raw = localStorage.getItem(STORAGE_KEY);
+    pendingPush = CLOUD_ENABLED && localStorage.getItem(PENDING_KEY) === '1';
     if (!raw) return;
-    var data = JSON.parse(raw);
-    if (!data || typeof data !== 'object') return;
-    var total = parseInt(data.total, 10);
-    if (!isFinite(total)) total = DEFAULT_TOTAL;
-    total = Math.max(MIN_TOTAL, Math.min(MAX_TOTAL, total));
-    var seen = new Set();
-    var recs = [];
-    if (Array.isArray(data.records)){
-      data.records.forEach(function(r){
-        var no = r && parseInt(r.no, 10);
-        if (isFinite(no) && no >= 1 && no <= total && !seen.has(no)){
-          seen.add(no);
-          recs.push({ no: no, time: typeof r.time === 'string' ? r.time : new Date().toISOString() });
-        }
-      });
-    }
-    state.total = total;
-    state.records = recs;
+    var s = sanitizeState(JSON.parse(raw));
+    state.total = s.total;
+    state.records = s.records;
   } catch(e){ /* 資料壞掉就重新開始 */ }
 }
 
 /* ================= 碗裡的湯圓排版 ================= */
 function computePositions(n){
-  var picked = null;
+  // 先找出能容納 n 顆湯圓的最大球徑，並算出每一排最多能放幾顆
+  var rows = null, dChosen = 0;
   for (var d = 46; d >= 14; d--){
     var r = d / 2, pad = 7;
     var stepX = d + Math.max(2.5, d * 0.07);
@@ -762,44 +846,65 @@ function computePositions(n){
     var rxm = SOUP.rx - r - pad;
     var rym = SOUP.ry - r - pad;
     if (rxm <= 0 || rym <= 0) continue;
-    var slots = [];
+    var rowDefs = [], capacity = 0;
     for (var y = SOUP.cy - rym; y <= SOUP.cy + rym + 0.001; y += stepY){
       var t = (y - SOUP.cy) / rym;
       var half = rxm * Math.sqrt(Math.max(0, 1 - t * t));
       var cnt = Math.floor((2 * half) / stepX) + 1;
-      var startX = SOUP.cx - (cnt - 1) * stepX / 2;
-      for (var i = 0; i < cnt; i++) slots.push({ x: startX + i * stepX, y: y, d: d });
+      if (cnt < 1) continue;
+      rowDefs.push({ y: y, cnt: cnt });
+      capacity += cnt;
     }
-    if (slots.length >= n){ picked = slots; break; }
+    if (capacity >= n){ rows = rowDefs; dChosen = d; break; }
   }
-  if (!picked){
+  if (!rows){
+    // 極端情況的備援：緊密網格
     var dd = 14, sx = dd + 2, sy = dd + 2;
-    picked = [];
-    for (var yy = SOUP.cy - SOUP.ry + dd / 2 + 4; yy <= SOUP.cy + SOUP.ry - dd / 2 - 4; yy += sy)
-      for (var xx = SOUP.cx - SOUP.rx + dd / 2 + 4; xx <= SOUP.cx + SOUP.rx - dd / 2 - 4; xx += sx)
-        picked.push({ x: xx, y: yy, d: dd });
+    rows = [];
+    for (var yy = SOUP.cy - SOUP.ry + dd / 2 + 4; yy <= SOUP.cy + SOUP.ry - dd / 2 - 4; yy += sy) rows.push({ y: yy, cnt: 99 });
+    dChosen = dd;
   }
+  // 多出來的空位不要隨機挖洞：一律從「最寬的那一排兩端」收掉，每排保持置中、連續
+  var total = 0;
+  rows.forEach(function(row){ total += row.cnt; });
+  while (total > n){
+    var widest = -1;
+    for (var i = 0; i < rows.length; i++){
+      if (rows[i].cnt <= 0) continue;
+      if (widest === -1 || rows[i].cnt > rows[widest].cnt) widest = i;
+    }
+    if (widest === -1) break;
+    rows[widest].cnt--;
+    total--;
+  }
+  var step = dChosen + Math.max(2.5, dChosen * 0.07);
+  var picked = [];
+  rows.forEach(function(row){
+    if (row.cnt <= 0) return;
+    var startX = SOUP.cx - (row.cnt - 1) * step / 2;
+    for (var k = 0; k < row.cnt; k++) picked.push({ x: startX + k * step, y: row.y, d: dChosen });
+  });
+  // 只加一點點自然的手感晃動，不改變整齊的排列
   var rnd = mulberry32(n * 7919 + 13);
-  for (var k = picked.length - 1; k > 0; k--){
-    var j = Math.floor(rnd() * (k + 1));
-    var tmp = picked[k]; picked[k] = picked[j]; picked[j] = tmp;
-  }
-  picked = picked.slice(0, n);
-  picked.sort(function(a, b){ return a.y - b.y || a.x - b.x; });
   picked.forEach(function(s){
-    s.x += (rnd() - 0.5) * Math.min(4, s.d * 0.08);
-    s.y += (rnd() - 0.5) * Math.min(3, s.d * 0.06);
+    s.x += (rnd() - 0.5) * Math.min(2.4, s.d * 0.055);
+    s.y += (rnd() - 0.5) * Math.min(2, s.d * 0.045);
     s.jx = rnd();
     s.jd = rnd();
   });
   return picked;
 }
 
-function rebuildBowl(){
+// opts.takenNo：剛被抽走的那顆編號，讓它留在碗裡播完「被撈走」的動畫再消失
+// （其他在交易期間被別台裝置抽走的編號則直接從碗裡移除，確保碗裡永遠和紀錄一致）
+function rebuildBowl(opts){
+  opts = opts || {};
+  var keepNo = (typeof opts.takenNo === 'number') ? opts.takenNo : null;
   positions = computePositions(state.total);
   ballEls.clear();
   el.ballsLayer.innerHTML = '';
   var drawn = new Set(state.records.map(function(r){ return r.no; }));
+  if (keepNo !== null) drawn.delete(keepNo);
   var frag = document.createDocumentFragment();
   for (var no = 1; no <= state.total; no++){
     var p = positions[no - 1];
@@ -818,7 +923,13 @@ function rebuildBowl(){
     ball.style.fontSize = (p.d * 0.44 / 6.4).toFixed(3) + 'cqw';
     ball.textContent = String(no);
     slot.appendChild(ball);
-    if (!drawn.has(no)){
+    if (keepNo !== null && no === keepNo){
+      slot.classList.add('taken');
+      frag.appendChild(slot);
+      (function(node){
+        setTimeout(function(){ if (node.parentNode) node.parentNode.removeChild(node); }, 900);
+      })(slot);
+    } else if (!drawn.has(no)){
       ballEls.set(no, slot);
       frag.appendChild(slot);
     }
@@ -826,17 +937,8 @@ function rebuildBowl(){
   el.ballsLayer.appendChild(frag);
 }
 
-function takeBall(no){
-  var node = ballEls.get(no);
-  if (!node) return;
-  ballEls.delete(no);
-  node.classList.add('taken');
-  setTimeout(function(){ if (node.parentNode) node.parentNode.removeChild(node); }, 900);
-}
-
 /* ================= 畫面渲染 ================= */
-function renderAll(opts){
-  opts = opts || {};
+function renderCounts(){
   var drawnN = state.records.length;
   var leftN = state.total - drawnN;
   el.leftCount.textContent = String(leftN);
@@ -845,6 +947,10 @@ function renderAll(opts){
   el.totalNote.textContent = String(state.total);
   el.badge.textContent = drawnN + ' / ' + state.total;
   el.progress.style.width = (state.total ? (drawnN / state.total * 100) : 0).toFixed(2) + '%';
+}
+function renderAll(opts){
+  opts = opts || {};
+  renderCounts();
   renderRecords(opts.animateLatest);
   renderControls();
   syncInput();
@@ -907,26 +1013,30 @@ function renderRecords(animateLatest){
 function renderControls(){
   var pool = remaining();
   var drawing = (phase === 'drawing');
+  var syncing = (phase === 'syncing');
+  var busy = drawing || syncing;
   var hasResult = (state.currentNo !== null);
   // 抽籤按鈕
-  el.drawBtn.disabled = drawing || pool.length === 0;
+  el.drawBtn.disabled = busy || pool.length === 0;
   if (drawing) el.drawBtnText.textContent = '湯圓滾滾滾…';
+  else if (syncing) el.drawBtnText.textContent = '重新抽選中…';
   else if (pool.length === 0) el.drawBtnText.textContent = '全部抽完啦 🎉';
   else el.drawBtnText.textContent = '抽一顆湯圓';
   // 重新抽選按鈕（只在最新一筆結果仍有效、且碗裡還有別顆湯圓時出現）
-  var canRedraw = !drawing && hasResult && pool.length > 1;
+  var canRedraw = !busy && hasResult && pool.length > 1 && !commitInFlight;
   el.redrawBtn.classList.toggle('hidden', !canRedraw);
   // 數量調整
-  el.minusBtn.disabled = drawing || state.total <= MIN_TOTAL;
-  el.plusBtn.disabled = drawing || state.total >= MAX_TOTAL;
-  el.totalInput.disabled = drawing;
-  el.applyBtn.disabled = drawing;
+  el.minusBtn.disabled = busy || state.total <= MIN_TOTAL;
+  el.plusBtn.disabled = busy || state.total >= MAX_TOTAL;
+  el.totalInput.disabled = busy;
+  el.applyBtn.disabled = busy;
   // 紀錄操作
   el.exportBtn.disabled = state.records.length === 0;
-  el.clearBtn.disabled = state.records.length === 0;
+  el.clearBtn.disabled = busy || state.records.length === 0;
   // 提示文字
   var hint;
   if (drawing) hint = '湯圓在碗裡滾呀滾……';
+  else if (syncing) hint = '正在和其他裝置確認最新狀況，請稍等……';
   else if (pool.length === 0) hint = '🎉 全部 ' + state.total + ' 個編號都抽完啦！聖誕快樂、冬至快樂！';
   else if (hasResult && pool.length === 1) hint = '碗裡只剩這顆湯圓了，沒有其他編號可以重抽，直接抽下一位吧！';
   else if (hasResult) hint = '如果是自己的禮物，按「重新抽選」會把編號 ' + state.currentNo + ' 放回碗裡再抽一次；不是的話直接抽下一位！';
@@ -936,7 +1046,7 @@ function renderControls(){
 }
 
 function syncInput(){
-  if (document.activeElement !== el.totalInput || phase === 'drawing'){
+  if (document.activeElement !== el.totalInput || phase !== 'idle'){
     el.totalInput.value = String(state.total);
   }
 }
@@ -954,9 +1064,208 @@ function hideResult(){
   el.overlay.setAttribute('aria-hidden', 'true');
 }
 
+/* ================= 雲端交易（多機同步） ================= */
+function cloudUsable(){
+  return CLOUD_ENABLED && cloud.ready && !!cloud.tx && !!cloud.ref && !pendingPush;
+}
+function snapExists(snap){
+  return typeof snap.exists === 'function' ? snap.exists() : !!snap.exists;
+}
+function snapState(snap){
+  return snapExists(snap) ? sanitizeState(snap.data()) : { total: state.total, records: [] };
+}
+function txPayload(base){
+  return { total: base.total, records: base.records, updatedAt: Date.now() };
+}
+function isTransientCloudError(err){
+  var code = String((err && (err.code || err.message)) || '');
+  return /unavailable|offline|network|timeout|deadline|cancelled|aborted|internal|unknown|failed to get document|failed-precondition|resource-exhausted/i.test(code) || navigator.onLine === false;
+}
+// 真的離線（而不是雲端一時忙碌）→ 才允許「先存本機、恢復連線後補同步」
+function isDefinitelyOffline(err){
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return true;
+  var text = String((err && err.code) || '') + ' ' + String((err && err.message) || '');
+  return /offline|network error|networkerror/i.test(text);
+}
+// 多人同時操作時，Firestore 可能因為碰撞而要求重試（aborted / unavailable 等）：自動重試幾次
+function cloudRetry(makePromise, triesLeft){
+  return makePromise().catch(function(err){
+    if (triesLeft > 0 && isTransientCloudError(err) && !isDefinitelyOffline(err)){
+      return new Promise(function(resolve){ setTimeout(resolve, 500); }).then(function(){
+        return cloudRetry(makePromise, triesLeft - 1);
+      });
+    }
+    throw err;
+  });
+}
+
+// 抽一顆：交易內重新讀取雲端狀態；若原本想抽的編號已被其他裝置抽走，就從當下還有的湯圓重挑
+function cloudDraw(desiredNo){
+  return cloud.tx.runTransaction(cloud.db, function(tx){
+    return tx.get(cloud.ref).then(function(snap){
+      var base = snapState(snap);
+      var drawn = new Set(base.records.map(function(r){ return r.no; }));
+      var pool = [];
+      for (var i = 1; i <= base.total; i++) if (!drawn.has(i)) pool.push(i);
+      if (!pool.length){
+        tx.set(cloud.ref, txPayload(base));
+        return { ok: false, reason: 'empty', state: base };
+      }
+      var chosen = pool.indexOf(desiredNo) >= 0 ? desiredNo : pool[randInt(pool.length)];
+      var rec = { no: chosen, time: new Date().toISOString() };
+      base.records.push(rec);
+      tx.set(cloud.ref, txPayload(base));
+      return { ok: true, no: chosen, time: rec.time, state: base };
+    });
+  });
+}
+
+// 重新抽選：只有「雲端最新一筆」仍是要重抽的那個編號時才移除，避免兩台裝置互相蓋掉
+function cloudRedraw(expectedNo){
+  return cloud.tx.runTransaction(cloud.db, function(tx){
+    return tx.get(cloud.ref).then(function(snap){
+      var base = snapState(snap);
+      var last = base.records[base.records.length - 1];
+      if (!last || last.no !== expectedNo){
+        tx.set(cloud.ref, txPayload(base));
+        return { ok: false, reason: 'stale', state: base };
+      }
+      if (base.total - base.records.length <= 1){
+        tx.set(cloud.ref, txPayload(base));
+        return { ok: false, reason: 'last-one', state: base };
+      }
+      base.records.pop();
+      tx.set(cloud.ref, txPayload(base));
+      return { ok: true, state: base };
+    });
+  });
+}
+
+// 調整獎品數量
+function cloudSetTotal(n){
+  return cloud.tx.runTransaction(cloud.db, function(tx){
+    return tx.get(cloud.ref).then(function(snap){
+      var base = snapState(snap);
+      base.total = n;
+      base.records = base.records.filter(function(r){ return r.no <= n; });
+      tx.set(cloud.ref, txPayload(base));
+      return { ok: true, state: base };
+    });
+  });
+}
+
+// 清空紀錄
+function cloudClear(){
+  return cloud.tx.runTransaction(cloud.db, function(tx){
+    return tx.get(cloud.ref).then(function(snap){
+      var base = snapState(snap);
+      base.records = [];
+      tx.set(cloud.ref, txPayload(base));
+      return { ok: true, state: base };
+    });
+  });
+}
+
+// 把整份本機狀態推到雲端（第一次建立房間、或離線變更後補同步）
+function pushWholeState(){
+  if (!cloud.tx || !cloud.ref) return;
+  pendingPush = false;
+  savePending();
+  setSyncStatus('pending', '同步中…');
+  cloud.tx.setDoc(cloud.ref, { total: state.total, records: state.records, updatedAt: Date.now() }).then(function(){
+    if (!pendingPush) setSyncStatus('ok', '已同步');
+  }).catch(function(err){
+    console.warn('[cloud] push failed', err);
+    pendingPush = true;
+    savePending();
+    setSyncStatus('off', '離線・暫存本機');
+  });
+}
+
+// 把一份狀態（來自雲端或交易結果）套用到畫面
+function applyServerState(base, opts){
+  opts = opts || {};
+  var prevLen = state.records.length;
+  var prevCurrent = state.currentNo;
+  state.total = base.total;
+  state.records = base.records.map(function(r){ return { no: r.no, time: r.time }; });
+  var lastNo = state.records.length ? state.records[state.records.length - 1].no : null;
+  save();
+
+  if (phase === 'drawing'){
+    // 正在滾湯圓：只同步資料與右側紀錄，不動滾動中的結果覆蓋層
+    if (lastNo === null) state.currentNo = null;
+    rebuildBowl();
+    renderCounts();
+    renderRecords(state.records.length > prevLen);
+    renderControls();
+    return;
+  }
+
+  state.currentNo = lastNo;
+  rebuildBowl();
+  if (lastNo === null){
+    hideResult();
+  } else if (opts.pop || lastNo !== prevCurrent || state.records.length > prevLen){
+    showResultStatic(lastNo);
+  }
+  renderAll({ animateLatest: state.records.length > prevLen });
+}
+
+// 收到雲端即時更新
+function onCloudSnapshot(snap){
+  if (snap.metadata && snap.metadata.fromCache) return;
+  if (commitInFlight) return; // 本機交易進行中，結果由交易回應統一處理
+  if (!snapExists(snap)){
+    if (!cloud.ready){
+      cloud.ready = true;
+      pushWholeState(); // 第一次使用：用本機狀態建立房間
+    }
+    return;
+  }
+  var remote = sanitizeState(snap.data());
+  if (pendingPush){
+    cloud.ready = true;
+    pushWholeState(); // 離線期間的本機變更優先補推
+    return;
+  }
+  cloud.ready = true;
+  if (stateSig(remote) !== stateSig(state)) applyServerState(remote, { pop: true });
+  setSyncStatus('ok', '已同步');
+}
+
+function initCloud(){
+  if (!CLOUD_ENABLED){ setSyncStatus('local', '本機模式'); return; }
+  setSyncStatus('connecting', '連線中…');
+  Promise.all([
+    import(CLOUD_SDK_BASE + 'firebase-app.js'),
+    import(CLOUD_SDK_BASE + 'firebase-firestore.js')
+  ]).then(function(mods){
+    var app = mods[0].initializeApp(FIREBASE_CONFIG);
+    var fs = mods[1];
+    cloud.db = fs.getFirestore(app);
+    cloud.tx = { runTransaction: fs.runTransaction, setDoc: fs.setDoc };
+    cloud.ref = fs.doc(cloud.db, 'rooms', ROOM_ID);
+    fs.onSnapshot(cloud.ref, onCloudSnapshot, function(err){
+      console.warn('[cloud] snapshot error', err);
+      setSyncStatus('off', '離線・使用本機');
+    });
+    window.addEventListener('online', function(){
+      if (cloud.ready && pendingPush) pushWholeState();
+    });
+    // 離線期間累積的變更：恢復連線後自動補推（失敗會保留 pending，稍後再試）
+    setInterval(function(){
+      if (cloud.ready && pendingPush && navigator.onLine !== false) pushWholeState();
+    }, 6000);
+  }).catch(function(err){
+    console.warn('[cloud] init failed', err);
+    setSyncStatus('error', '雲端載入失敗・使用本機');
+  });
+}
+
 /* ================= 抽獎流程 ================= */
 function startDraw(){
-  if (phase !== 'idle') return;
+  if (phase !== 'idle' || commitInFlight) return;
   var pool = remaining();
   if (pool.length === 0){ toast('碗裡已經沒有湯圓了！'); return; }
   var finalNo = pool[randInt(pool.length)];
@@ -991,22 +1300,26 @@ function startDraw(){
   step();
 }
 
-function finishDraw(finalNo){
-  clearTimeout(drawTimer); drawTimer = null;
+// 把實際抽中的編號顯示到畫面（雲端交易成功或本機模式都走這裡）
+function applyLocalDraw(no, serverState){
   phase = 'idle';
-  state.records.push({ no: finalNo, time: new Date().toISOString() });
-  state.currentNo = finalNo;
+  commitInFlight = false;
+  if (serverState){
+    state.total = serverState.total;
+    state.records = serverState.records.map(function(r){ return { no: r.no, time: r.time }; });
+  }
+  state.currentNo = no;
   save();
-
   el.bowlScene.classList.remove('shaking');
   el.overlay.classList.remove('rolling');
-  el.bigBallNum.textContent = String(finalNo);
-  el.caption.innerHTML = '🎉 抽到編號 <b>' + finalNo + '</b>！';
+  el.bigBallNum.textContent = String(no);
+  el.caption.innerHTML = '🎉 抽到編號 <b>' + no + '</b>！';
   void el.bigBall.offsetWidth; // 重新觸發彈出動畫
-  el.overlay.classList.add('reveal');
+  el.overlay.classList.add('show', 'reveal');
   el.overlay.setAttribute('aria-hidden', 'false');
-  takeBall(finalNo);
+  rebuildBowl({ takenNo: no });
   renderAll({ animateLatest: true });
+  if (CLOUD_ENABLED) setSyncStatus(pendingPush ? 'off' : 'ok', pendingPush ? '離線・暫存本機' : '已同步');
 
   if (!reduceMotion){
     var rect = el.bigBall.getBoundingClientRect();
@@ -1015,18 +1328,141 @@ function finishDraw(finalNo){
   }
 }
 
+function localFinishDraw(desiredNo, markPendingFlag){
+  var pool = remaining();
+  if (!pool.length){
+    phase = 'idle';
+    commitInFlight = false;
+    el.bowlScene.classList.remove('shaking');
+    toast('碗裡已經沒有湯圓了！');
+    renderAll();
+    return;
+  }
+  var chosen = pool.indexOf(desiredNo) >= 0 ? desiredNo : pool[randInt(pool.length)];
+  state.records.push({ no: chosen, time: new Date().toISOString() });
+  if (markPendingFlag) markPending();
+  applyLocalDraw(chosen, null);
+}
+
+function finishDraw(finalNo){
+  clearTimeout(drawTimer); drawTimer = null;
+
+  if (cloudUsable()){
+    commitInFlight = true;
+    setSyncStatus('pending', '同步中…');
+    cloudRetry(function(){ return cloudDraw(finalNo); }, 2).then(function(res){
+      if (!res || !res.ok){
+        commitInFlight = false;
+        phase = 'idle';
+        el.bowlScene.classList.remove('shaking');
+        toast('慢了一步，碗裡的湯圓剛剛被抽完了！');
+        if (res && res.state) applyServerState(res.state, { pop: false });
+        else renderAll();
+        if (!pendingPush) setSyncStatus('ok', '已同步');
+        return;
+      }
+      applyLocalDraw(res.no, res.state);
+    }).catch(function(err){
+      console.warn('[cloud] draw failed', err);
+      commitInFlight = false;
+      if (isTransientCloudError(err) && isDefinitelyOffline(err)){
+        // 真的離線：先存本機，恢復連線後自動補同步
+        localFinishDraw(finalNo, true);
+        return;
+      }
+      // 連線不穩、雲端忙碌或設定錯誤：這次不成立，避免各裝置的紀錄分岔
+      phase = 'idle';
+      el.bowlScene.classList.remove('shaking');
+      if (state.records.length) showResultStatic(state.records[state.records.length - 1].no);
+      else hideResult();
+      renderAll();
+      if (isTransientCloudError(err)){
+        setSyncStatus('ok', '已同步');
+        toast('雲端現在比較忙碌，這次抽獎沒有成立，請再按一次「抽一顆湯圓」');
+      } else {
+        setSyncStatus('error', '同步失敗・請檢查設定');
+        toast('雲端寫入失敗，這次抽獎沒有成立，請看同步狀態或重新整理');
+      }
+    });
+    return;
+  }
+
+  localFinishDraw(finalNo, CLOUD_ENABLED);
+}
+
 function handleRedraw(){
-  if (phase !== 'idle' || state.currentNo === null) return;
+  if (phase !== 'idle' || state.currentNo === null || commitInFlight) return;
+  var expected = state.currentNo;
   var pool = remaining();
   if (pool.length <= 1){
     toast('碗裡只剩這顆湯圓，沒有其他編號可以重抽了！');
     return;
   }
-  // 把剛才的編號放回碗裡、移除最新一筆紀錄，然後立刻重新抽
+  var last = state.records[state.records.length - 1];
+  if (!last || last.no !== expected) return;
+
+  if (cloudUsable()){
+    commitInFlight = true;
+    phase = 'syncing';
+    renderControls();
+    setSyncStatus('pending', '同步中…');
+    cloudRetry(function(){ return cloudRedraw(expected); }, 2).then(function(res){
+      commitInFlight = false;
+      phase = 'idle';
+      if (!res || !res.ok){
+        if (res && res.state) applyServerState(res.state, { pop: false });
+        else renderAll();
+        if (!pendingPush) setSyncStatus('ok', '已同步');
+        if (res && res.reason === 'last-one') toast('碗裡只剩這顆湯圓，沒有其他編號可以重抽了！');
+        else toast('已經有其他裝置更新紀錄了，請看最新結果再操作！');
+        return;
+      }
+      // 先把剛才的編號放回碗裡，再立刻重新抽
+      state.total = res.state.total;
+      state.records = res.state.records.map(function(r){ return { no: r.no, time: r.time }; });
+      state.currentNo = null;
+      save();
+      hideResult();
+      rebuildBowl();
+      renderAll();
+      setSyncStatus('ok', '已同步');
+      startDraw();
+    }).catch(function(err){
+      console.warn('[cloud] redraw failed', err);
+      commitInFlight = false;
+      phase = 'idle';
+      if (isTransientCloudError(err) && isDefinitelyOffline(err)){
+        localRedraw();
+        return;
+      }
+      if (state.records.length) showResultStatic(state.records[state.records.length - 1].no);
+      else hideResult();
+      renderAll();
+      if (isTransientCloudError(err)){
+        setSyncStatus('ok', '已同步');
+        toast('雲端現在比較忙碌，這次重抽沒有成立，請再按一次「重新抽選」');
+      } else {
+        setSyncStatus('error', '同步失敗・請檢查設定');
+        toast('雲端同步失敗，請稍後再試');
+      }
+    });
+    return;
+  }
+  localRedraw();
+}
+
+// 本機模式（或離線時）的重新抽選：把剛才的編號放回碗裡、移除最新一筆紀錄，然後立刻重新抽
+function localRedraw(){
+  if (state.currentNo === null) return;
+  if (remaining().length <= 1){
+    toast('碗裡只剩這顆湯圓，沒有其他編號可以重抽了！');
+    return;
+  }
   var last = state.records[state.records.length - 1];
   if (!last || last.no !== state.currentNo) return;
   state.records.pop();
   state.currentNo = null;
+  if (CLOUD_ENABLED) markPending();
   save();
   hideResult();
   rebuildBowl();
@@ -1035,22 +1471,56 @@ function handleRedraw(){
 }
 
 /* ================= 獎品數量調整 ================= */
-function doSetTotal(n){
+function localSetTotal(n){
   var oldTotal = state.total;
-  state.total = n;
-  state.records = state.records.filter(function(r){ return r.no <= n; });
-  if (state.currentNo !== null && state.currentNo > n){
-    state.currentNo = null;
-    hideResult();
-  }
-  save();
-  rebuildBowl();
-  renderAll();
+  var base = { total: n, records: state.records.filter(function(r){ return r.no <= n; }) };
+  if (CLOUD_ENABLED) markPending();
+  applyServerState(base, { pop: false });
   if (oldTotal !== n) toast('已調整為 ' + n + ' 個獎品（編號 1～' + n + '）');
 }
 
+function doSetTotal(n){
+  if (phase !== 'idle' || commitInFlight){
+    el.totalInput.value = String(state.total);
+    return;
+  }
+  if (cloudUsable()){
+    commitInFlight = true;
+    phase = 'syncing';
+    renderControls();
+    setSyncStatus('pending', '同步中…');
+    cloudRetry(function(){ return cloudSetTotal(n); }, 2).then(function(res){
+      commitInFlight = false;
+      phase = 'idle';
+      applyServerState(res.state, { pop: false });
+      setSyncStatus('ok', '已同步');
+      toast('已調整為 ' + n + ' 個獎品（編號 1～' + n + '）');
+    }).catch(function(err){
+      console.warn('[cloud] setTotal failed', err);
+      commitInFlight = false;
+      phase = 'idle';
+      if (isTransientCloudError(err) && isDefinitelyOffline(err)){
+        localSetTotal(n);
+        toast('目前離線，已先調整為 ' + n + ' 個，恢復連線後會自動同步');
+        return;
+      }
+      renderAll();
+      syncInput();
+      if (isTransientCloudError(err)){
+        setSyncStatus('ok', '已同步');
+        toast('雲端現在比較忙碌，數量沒有變更，請再試一次');
+      } else {
+        setSyncStatus('error', '同步失敗・請檢查設定');
+        toast('雲端同步失敗，數量沒有變更');
+      }
+    });
+    return;
+  }
+  localSetTotal(n);
+}
+
 function applyTotal(raw){
-  if (phase === 'drawing' || modalResolve) return;
+  if (phase !== 'idle' || modalResolve || commitInFlight) return;
   var n = Number(raw);
   if (raw === '' || raw === null || !isFinite(n) || Math.floor(n) !== n || n < MIN_TOTAL || n > MAX_TOTAL){
     toast('數量請輸入 ' + MIN_TOTAL + '～' + MAX_TOTAL + ' 的整數');
@@ -1072,19 +1542,51 @@ function applyTotal(raw){
 }
 
 /* ================= 清空與匯出 ================= */
+function localClear(){
+  if (CLOUD_ENABLED) markPending();
+  applyServerState({ total: state.total, records: [] }, { pop: false });
+}
+
 function handleClear(){
-  if (modalResolve) return;
+  if (modalResolve || phase !== 'idle' || commitInFlight) return;
   if (!state.records.length){ toast('目前沒有紀錄可以清空'); return; }
   var msg = '這會刪除全部 <b>' + state.records.length + '</b> 筆抽獎紀錄，並把編號 1～' + state.total +
             ' 的湯圓全部放回碗裡（獎品數量不變）。';
   confirmModal({ title: '要清空全部紀錄嗎？', message: msg, okLabel: '清空紀錄', danger: true }).then(function(ok){
     if (!ok) return;
-    state.records = [];
-    state.currentNo = null;
-    save();
-    hideResult();
-    rebuildBowl();
-    renderAll();
+    if (phase !== 'idle' || commitInFlight) return;
+    if (cloudUsable()){
+      commitInFlight = true;
+      phase = 'syncing';
+      renderControls();
+      setSyncStatus('pending', '同步中…');
+      cloudRetry(function(){ return cloudClear(); }, 2).then(function(res){
+        commitInFlight = false;
+        phase = 'idle';
+        applyServerState(res.state, { pop: false });
+        setSyncStatus('ok', '已同步');
+        toast('已清空，所有湯圓都回到碗裡囉！');
+      }).catch(function(err){
+        console.warn('[cloud] clear failed', err);
+        commitInFlight = false;
+        phase = 'idle';
+        if (isTransientCloudError(err) && isDefinitelyOffline(err)){
+          localClear();
+          toast('目前離線，已先清空本機，恢復連線後會自動同步');
+          return;
+        }
+        renderAll();
+        if (isTransientCloudError(err)){
+          setSyncStatus('ok', '已同步');
+          toast('雲端現在比較忙碌，紀錄沒有被清空，請再試一次');
+        } else {
+          setSyncStatus('error', '同步失敗・請檢查設定');
+          toast('雲端同步失敗，紀錄沒有被清空');
+        }
+      });
+      return;
+    }
+    localClear();
     toast('已清空，所有湯圓都回到碗裡囉！');
   });
 }
@@ -1333,6 +1835,7 @@ function init(){
   renderAll();
   if (state.currentNo !== null) showResultStatic(state.currentNo);
   else hideResult();
+  initCloud();
 
   // 吉祥物台詞輪播
   var bubble = document.querySelector('.mascot-bubble');
