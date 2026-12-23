@@ -1,0 +1,1997 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>師大管樂隊聖誕交換禮物</title>
+<meta name="description" content="師大管樂隊聖誕交換禮物抽獎系統：抽湯圓、抽編號、重抽自己的禮物、紀錄自動保存。" />
+<meta name="theme-color" content="#0a2233" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%84%3C/text%3E%3C/svg%3E" />
+<style>
+/* ============ 基礎 ============ */
+:root{
+  --cream:#fff6e5;
+  --gold:#ffd166;
+  --gold-deep:#f4a93c;
+  --red:#e63946;
+  --red-soft:#ff7a6e;
+  --green:#2fbf8f;
+  --text:#f6f1e6;
+  --muted:#a8c0cf;
+  --card:rgba(8,30,46,.74);
+  --card-border:rgba(255,255,255,.11);
+  --font:"Noto Sans TC","Microsoft JhengHei","PingFang TC","Heiti TC","Segoe UI",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  min-height:100vh;
+  font-family:var(--font);
+  color:var(--text);
+  background:
+    radial-gradient(1100px 620px at 50% -12%, rgba(64,145,180,.38), transparent 62%),
+    radial-gradient(820px 520px at 88% 18%, rgba(230,57,70,.13), transparent 65%),
+    radial-gradient(760px 520px at 6% 82%, rgba(47,191,143,.16), transparent 65%),
+    linear-gradient(180deg,#06182a 0%,#0a2436 46%,#0d2c33 100%);
+  background-attachment:fixed;
+  overflow-x:hidden;
+}
+button{font-family:inherit}
+.hidden{display:none !important}
+
+/* ============ 背景層 ============ */
+#snow{position:fixed;inset:0;z-index:40;pointer-events:none}
+#fx{position:fixed;inset:0;z-index:70;pointer-events:none;width:100%;height:100%}
+.lights{position:fixed;top:0;left:0;right:0;z-index:30;height:82px;pointer-events:none;overflow:hidden}
+.lights svg{width:100%;height:100%;display:block}
+.bulb-halo{animation:twinkle 1.9s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}
+@keyframes twinkle{from{opacity:.25;transform:scale(.82)}to{opacity:.95;transform:scale(1.12)}}
+
+.deco{position:fixed;bottom:0;z-index:1;pointer-events:none;display:none;filter:drop-shadow(0 12px 24px rgba(0,0,0,.35))}
+.deco-left{left:14px;width:230px}
+.deco-right{right:18px;width:190px}
+@media(min-width:1560px){.deco{display:block}}
+
+/* ============ 版面 ============ */
+.page{position:relative;z-index:2;padding:98px 0 44px}
+.hero{max-width:1000px;margin:0 auto;padding:6px 20px 26px;text-align:center}
+.hero-eyebrow{
+  display:inline-flex;align-items:center;gap:10px;
+  font-size:.92rem;font-weight:800;letter-spacing:.28em;color:var(--gold);
+  background:rgba(255,209,102,.09);border:1px solid rgba(255,209,102,.35);
+  padding:7px 20px 7px 24px;border-radius:999px;
+}
+.hero-eyebrow .holly{width:26px;height:17px;flex:none}
+.hero h1{margin:14px 0 0;line-height:1.1;display:flex;flex-direction:column;align-items:center;gap:6px}
+.h1-top{
+  font-size:clamp(1.05rem,2.3vw,1.5rem);font-weight:900;letter-spacing:.42em;padding-left:.42em;
+  color:#ffeccb;text-shadow:0 2px 10px rgba(0,0,0,.5);
+  display:inline-flex;align-items:center;gap:14px;
+}
+.h1-top::before,.h1-top::after{content:"";width:46px;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,var(--gold));display:block}
+.h1-top::after{background:linear-gradient(90deg,var(--gold),transparent)}
+.h1-main{
+  font-size:clamp(2.35rem,6vw,4.1rem);font-weight:900;letter-spacing:.08em;padding-left:.08em;
+  background:linear-gradient(180deg,#fffbea 0%,#ffe38f 44%,#f5ad45 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 5px 0 rgba(120,45,20,.45)) drop-shadow(0 12px 22px rgba(0,0,0,.5));
+}
+.hero-sub{margin:14px 0 0;color:#cfe0ea;font-size:clamp(.92rem,1.6vw,1.05rem);letter-spacing:.06em}
+.layout{
+  max-width:1240px;margin:0 auto;padding:0 22px;
+  display:grid;grid-template-columns:minmax(0,1fr) 352px;gap:22px;align-items:start;
+}
+.card{
+  background:var(--card);border:1px solid var(--card-border);border-radius:28px;
+  box-shadow:0 24px 60px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.08);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  position:relative;overflow:hidden;
+}
+.card::before{
+  content:"";position:absolute;left:0;right:0;top:0;height:4px;pointer-events:none;
+  background:linear-gradient(90deg,#e63946,#ffd166,#2fbf8f,#5aa9e6,#e63946);opacity:.75;
+}
+
+/* ============ 抽獎舞台 ============ */
+.stage{padding:22px 22px 22px}
+.stage-top{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.stat-chip{
+  display:inline-flex;align-items:center;gap:8px;font-size:.88rem;font-weight:700;color:#d7e6ef;
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);
+  padding:7px 15px;border-radius:999px;white-space:nowrap;
+}
+.stat-chip b{font-size:1.05rem;color:#fff;font-weight:900}
+.stat-chip .dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+.dot.gold{background:var(--gold);box-shadow:0 0 8px var(--gold)}
+.dot.red{background:var(--red-soft);box-shadow:0 0 8px var(--red-soft)}
+.dot.green{background:var(--green);box-shadow:0 0 8px var(--green)}
+.dot.sync{background:#94a3b8;transition:background .25s ease, box-shadow .25s ease}
+.sync-chip[data-status="connecting"] .dot.sync{background:#ffd166;box-shadow:0 0 8px #ffd166;animation:syncBlink .9s ease-in-out infinite alternate}
+.sync-chip[data-status="pending"] .dot.sync{background:#ffd166;box-shadow:0 0 8px #ffd166;animation:syncBlink .6s ease-in-out infinite alternate}
+.sync-chip[data-status="ok"] .dot.sync{background:#2fbf8f;box-shadow:0 0 8px #2fbf8f}
+.sync-chip[data-status="off"] .dot.sync{background:#ff7a6e;box-shadow:0 0 8px #ff7a6e}
+.sync-chip[data-status="error"] .dot.sync{background:#ff7a6e;box-shadow:0 0 8px #ff7a6e}
+.sync-chip[data-status="ok"]{border-color:rgba(47,191,143,.4)}
+.sync-chip[data-status="off"],.sync-chip[data-status="error"]{border-color:rgba(255,122,110,.45)}
+.sync-chip[data-status="local"]{color:#9fb4c2}
+@keyframes syncBlink{from{opacity:.4}to{opacity:1}}
+
+.bowl-scene{
+  position:relative;width:100%;max-width:680px;margin:2px auto 0;
+  aspect-ratio:640/450;container-type:inline-size;
+}
+.bowl-rig{position:absolute;inset:0}
+.bowl-back,.bowl-front{position:absolute;inset:0;width:100%;height:100%;display:block}
+.bowl-back{z-index:1}
+.bowl-front{z-index:4;pointer-events:none}
+.balls-layer{position:absolute;inset:0;z-index:3}
+.steam{position:absolute;inset:0;z-index:2;pointer-events:none}
+.steam span{
+  position:absolute;border-radius:50%;filter:blur(7px);
+  background:radial-gradient(circle at 50% 50%, rgba(255,255,255,.55), rgba(255,255,255,0) 70%);
+  opacity:0;animation:steamRise 5.2s ease-in-out infinite;
+}
+.steam span:nth-child(1){left:32%;top:16%;width:5%;height:20%;animation-delay:0s}
+.steam span:nth-child(2){left:44%;top:6%;width:6%;height:24%;animation-delay:1.3s}
+.steam span:nth-child(3){left:56%;top:12%;width:5%;height:21%;animation-delay:2.4s}
+.steam span:nth-child(4){left:64%;top:20%;width:4%;height:16%;animation-delay:3.5s}
+@keyframes steamRise{
+  0%{transform:translateY(20%) scaleX(.8) rotate(0deg);opacity:0}
+  25%{opacity:.85}
+  60%{transform:translateY(-40%) scaleX(1.25) translateX(6%) rotate(8deg);opacity:.5}
+  100%{transform:translateY(-95%) scaleX(1.6) translateX(-8%) rotate(-6deg);opacity:0}
+}
+
+/* 湯圓球 */
+.ball-slot{
+  position:absolute;aspect-ratio:1;translate:-50% -50%;
+  z-index:1;
+}
+.tangyuan{
+  width:100%;height:100%;border-radius:50%;display:grid;place-items:center;
+  font-weight:900;line-height:1;user-select:none;position:relative;
+  animation:bob 3.4s ease-in-out infinite;animation-delay:var(--bd,0s);
+  transition:scale .18s ease, filter .18s ease;will-change:transform;
+}
+.tangyuan.white{
+  color:#8a4a1f;
+  background:radial-gradient(circle at 34% 28%, #ffffff 0%, #fff8ea 36%, #f5e3c6 76%, #e0c59d 100%);
+  box-shadow:inset -4px -6px 10px rgba(160,110,50,.22), inset 3px 4px 8px rgba(255,255,255,.9), 0 5px 9px rgba(30,15,0,.32);
+}
+.tangyuan.pink{
+  color:#9c2f4d;
+  background:radial-gradient(circle at 34% 28%, #fff2f5 0%, #ffd3de 38%, #f9a9c0 78%, #e88aa6 100%);
+  box-shadow:inset -4px -6px 10px rgba(180,70,100,.25), inset 3px 4px 8px rgba(255,255,255,.8), 0 5px 9px rgba(30,15,0,.32);
+}
+.tangyuan::after{
+  content:"";position:absolute;left:18%;top:12%;width:28%;height:19%;border-radius:50%;
+  background:rgba(255,255,255,.78);filter:blur(1px);transform:rotate(-28deg);pointer-events:none;
+}
+.ball-slot:hover .tangyuan{scale:1.13;filter:brightness(1.06);animation-play-state:paused}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-1.5deg)}50%{transform:translateY(-2.6px) rotate(1.5deg)}}
+
+/* 抽獎時的晃動 */
+.bowl-scene.shaking .bowl-rig{animation:bowlShake .46s ease-in-out infinite}
+@keyframes bowlShake{
+  0%,100%{transform:rotate(-1deg) translateY(0)}
+  50%{transform:rotate(1deg) translateY(-4px)}
+}
+.bowl-scene.shaking .ball-slot .tangyuan{
+  animation:jiggle .34s ease-in-out infinite alternate;animation-delay:var(--jd,0s);
+}
+@keyframes jiggle{
+  from{transform:translate(0,0) scale(1) rotate(-6deg)}
+  to{transform:translate(1.5px,-6px) scale(1.05) rotate(6deg)}
+}
+.ball-slot.taken{z-index:30;animation:taken .8s cubic-bezier(.2,.8,.3,1) forwards}
+@keyframes taken{
+  0%{transform:translateY(0) scale(1) rotate(0);opacity:1;filter:brightness(1)}
+  30%{transform:translateY(-16px) scale(1.28) rotate(-8deg);opacity:1;filter:brightness(1.25) drop-shadow(0 0 14px #ffd166)}
+  100%{transform:translateY(-78px) scale(.15) rotate(28deg);opacity:0;filter:brightness(1.6)}
+}
+
+/* 結果顯示 */
+.result-overlay{
+  position:absolute;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:1.4cqw;padding-top:1.5cqw;pointer-events:none;
+  opacity:0;visibility:hidden;transition:opacity .25s ease, visibility .25s ease;
+}
+.result-overlay.show{opacity:1;visibility:visible}
+.result-halo{
+  position:absolute;left:50%;top:45%;width:46%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;
+  background:radial-gradient(circle, rgba(255,214,120,.5) 0%, rgba(255,214,120,.16) 45%, rgba(255,214,120,0) 70%);
+  animation:haloPulse 1.8s ease-in-out infinite alternate;
+}
+@keyframes haloPulse{from{scale:.92;opacity:.75}to{scale:1.08;opacity:1}}
+.big-ball{
+  position:relative;width:27%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;
+  font-size:7.6cqw;font-weight:900;color:#8a3b12;line-height:1;
+  background:radial-gradient(circle at 34% 28%, #fffdf7 0%, #fff3dc 40%, #ffe1ad 76%, #f2c079 100%);
+  box-shadow:
+    inset -0.8cqw -1.1cqw 2cqw rgba(190,120,40,.32),
+    inset 0.8cqw 1.1cqw 2cqw rgba(255,255,255,.95),
+    0 0 0 0.9cqw rgba(255,209,102,.32),
+    0 0 6cqw rgba(255,190,80,.55),
+    0 1.4cqw 2.4cqw rgba(0,0,0,.38);
+}
+.big-ball::after{
+  content:"";position:absolute;left:18%;top:11%;width:27%;height:18%;border-radius:50%;
+  background:rgba(255,255,255,.85);filter:blur(2px);transform:rotate(-28deg);
+}
+.result-overlay.rolling .big-ball{animation:rollWobble .26s ease-in-out infinite alternate}
+@keyframes rollWobble{from{transform:rotate(-8deg) scale(.95)}to{transform:rotate(8deg) scale(1.04)}}
+.result-overlay.reveal .big-ball{animation:popIn .68s cubic-bezier(.2,1.55,.4,1) both}
+@keyframes popIn{
+  0%{transform:scale(.2) rotate(-45deg);opacity:0}
+  55%{transform:scale(1.16) rotate(7deg);opacity:1}
+  78%{transform:scale(.95) rotate(-3deg)}
+  100%{transform:scale(1) rotate(0)}
+}
+.result-caption{
+  position:relative;background:rgba(5,20,32,.86);border:1px solid rgba(255,209,102,.6);
+  color:#ffe9a8;font-size:clamp(.9rem,2.7cqw,1.28rem);font-weight:900;letter-spacing:.05em;
+  padding:.42em 1.15em;border-radius:999px;white-space:nowrap;
+  box-shadow:0 10px 26px rgba(0,0,0,.4);backdrop-filter:blur(6px);
+}
+.result-caption b{color:#fff;font-size:1.18em}
+.result-overlay.reveal .result-caption{animation:captionIn .45s .22s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes captionIn{from{transform:translateY(12px) scale(.85);opacity:0}to{transform:none;opacity:1}}
+
+/* ============ 按鈕與提示 ============ */
+.actions{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:12px;margin-top:4px}
+.btn{
+  border:none;cursor:pointer;border-radius:999px;font-weight:900;letter-spacing:.05em;
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  transition:transform .15s ease, box-shadow .2s ease, filter .2s ease, background .2s ease;
+  -webkit-tap-highlight-color:transparent;
+}
+.btn:focus-visible,.step-btn:focus-visible,.btn-ghost:focus-visible,.btn-apply:focus-visible,.modal-actions button:focus-visible{
+  outline:3px solid rgba(255,209,102,.85);outline-offset:3px;
+}
+.btn-primary{
+  padding:15px 36px;font-size:1.16rem;color:#fff8e7;
+  background:linear-gradient(135deg,#ff7a5c 0%,#e63946 52%,#c1121f 100%);
+  border:2px solid rgba(255,214,120,.75);
+  box-shadow:0 12px 28px rgba(230,57,70,.45), inset 0 1px 0 rgba(255,255,255,.35);
+  text-shadow:0 1px 2px rgba(90,10,10,.45);
+}
+.btn-primary:hover:not(:disabled){transform:translateY(-2px);filter:brightness(1.07);box-shadow:0 16px 34px rgba(230,57,70,.55), inset 0 1px 0 rgba(255,255,255,.35)}
+.btn-primary:active:not(:disabled){transform:translateY(1px) scale(.98)}
+.btn-primary:disabled{opacity:.55;cursor:not-allowed;filter:saturate(.55)}
+.btn-primary .btn-emoji{font-size:1.22em;line-height:1}
+.btn-redraw{
+  padding:13px 24px;font-size:.98rem;color:#ffe3a3;
+  background:rgba(255,209,102,.09);border:1.6px dashed rgba(255,209,102,.75);
+}
+.btn-redraw:hover{background:rgba(255,209,102,.2);transform:translateY(-2px)}
+.btn-redraw:active{transform:translateY(1px) scale(.98)}
+.btn-redraw .re-ico{font-size:1.15em;line-height:1}
+.btn-redraw.nudge{animation:nudge 1.5s ease-in-out 2}
+@keyframes nudge{0%,100%{box-shadow:0 0 0 0 rgba(255,209,102,0)}50%{box-shadow:0 0 0 7px rgba(255,209,102,.16)}}
+.hint{
+  margin:14px auto 0;max-width:620px;text-align:center;min-height:1.5em;
+  font-size:.9rem;color:#b9d0dd;line-height:1.55;
+}
+
+/* 「你在這台抽到」個人提示：只記在這台裝置，不會被別人的結果蓋掉 */
+.my-draw{
+  margin:12px auto 0;max-width:470px;text-align:center;
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 8px;
+  padding:9px 16px;border-radius:16px;
+  background:linear-gradient(135deg,rgba(47,191,143,.2),rgba(255,209,102,.1));
+  border:1px solid rgba(47,191,143,.55);
+  box-shadow:0 6px 18px rgba(0,0,0,.25);
+  font-size:.92rem;color:#d9f5ea;font-weight:800;letter-spacing:.02em;
+}
+.my-draw.hidden{display:none}
+.my-draw .my-ico{font-size:1.05rem;line-height:1}
+.my-draw .my-no{
+  display:inline-flex;align-items:center;justify-content:center;min-width:2em;height:2em;padding:0 .45em;
+  border-radius:999px;background:linear-gradient(180deg,#fff8ea,#ffe2b8);color:#8a3b12;
+  font-size:1.08rem;font-weight:900;box-shadow:0 3px 8px rgba(0,0,0,.3);
+}
+.my-draw .my-meta{font-size:.8rem;font-weight:700;color:#a9d8c6}
+.my-draw.pop{animation:myPop .55s cubic-bezier(.2,.9,.3,1.25) both}
+@keyframes myPop{0%{transform:scale(.86);opacity:.3}100%{transform:scale(1);opacity:1}}
+
+/* 獎品數量設定 */
+.settings{
+  margin-top:18px;padding:13px 16px;border-radius:20px;
+  background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 12px;
+}
+.settings-label{display:inline-flex;align-items:center;gap:7px;font-weight:900;font-size:.95rem;color:#ffe9c0;letter-spacing:.04em}
+.stepper{display:inline-flex;align-items:center;gap:6px;background:rgba(4,18,30,.65);border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:4px}
+.step-btn{
+  width:36px;height:36px;border-radius:50%;border:none;cursor:pointer;
+  font-size:1.25rem;font-weight:900;line-height:1;color:#0b2233;
+  background:linear-gradient(180deg,#ffe08a,#f4b942);
+  box-shadow:0 3px 8px rgba(0,0,0,.35);transition:transform .12s ease, filter .15s ease;
+}
+.step-btn:hover:not(:disabled){transform:scale(1.08);filter:brightness(1.06)}
+.step-btn:active:not(:disabled){transform:scale(.94)}
+.step-btn:disabled{opacity:.4;cursor:not-allowed}
+#totalInput{
+  width:66px;height:36px;border:none;border-radius:12px;text-align:center;
+  background:rgba(255,255,255,.08);color:#fff;font-weight:900;font-size:1.18rem;font-family:inherit;
+  -moz-appearance:textfield;appearance:textfield;
+}
+#totalInput::-webkit-outer-spin-button,#totalInput::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+#totalInput:focus{outline:2px solid rgba(255,209,102,.8);background:rgba(255,255,255,.14)}
+#totalInput:disabled{opacity:.5}
+.btn-apply{
+  padding:9px 18px;border-radius:999px;border:1px solid rgba(255,209,102,.6);cursor:pointer;
+  background:rgba(255,209,102,.14);color:#ffe3a3;font-weight:800;font-size:.9rem;
+  transition:background .2s ease, transform .15s ease;
+}
+.btn-apply:hover:not(:disabled){background:rgba(255,209,102,.28);transform:translateY(-1px)}
+.btn-apply:disabled{opacity:.4;cursor:not-allowed}
+.settings-note{flex-basis:100%;text-align:center;font-size:.8rem;color:#93aebe}
+
+/* ============ 吉祥物 ============ */
+.mascot{position:absolute;left:8px;bottom:104px;width:108px;z-index:5;pointer-events:none;animation:mascotFloat 3.8s ease-in-out infinite}
+.mascot svg{width:100%;height:auto;display:block;filter:drop-shadow(0 8px 12px rgba(0,0,0,.4))}
+.mascot-bubble{
+  position:absolute;left:54%;top:-30px;transform:translateX(-50%) rotate(-4deg);
+  background:#fff6e5;color:#7a3b1a;font-size:.78rem;font-weight:900;white-space:nowrap;
+  padding:6px 12px;border-radius:14px;box-shadow:0 6px 14px rgba(0,0,0,.35);
+}
+.mascot-bubble::after{
+  content:"";position:absolute;left:50%;bottom:-5px;transform:translateX(-50%) rotate(45deg);
+  width:10px;height:10px;background:#fff6e5;border-radius:2px;
+}
+@keyframes mascotFloat{0%,100%{transform:translateY(0) rotate(-1.5deg)}50%{transform:translateY(-7px) rotate(1.5deg)}}
+@media(max-width:1270px){.mascot{display:none}}
+
+/* ============ 右側紀錄欄 ============ */
+.sidebar{padding:22px 20px 20px;display:flex;flex-direction:column;gap:13px;position:sticky;top:18px;max-height:calc(100vh - 36px)}
+.side-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.side-head h2{margin:0;font-size:1.18rem;font-weight:900;letter-spacing:.05em;color:#ffeccb;display:inline-flex;align-items:center;gap:8px}
+.badge{
+  display:inline-flex;align-items:center;padding:5px 13px;border-radius:999px;font-weight:900;font-size:.86rem;
+  background:rgba(255,209,102,.16);border:1px solid rgba(255,209,102,.5);color:#ffe08a;white-space:nowrap;
+}
+.progress{height:8px;border-radius:999px;background:rgba(255,255,255,.09);overflow:hidden}
+.progress-fill{height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,#ffd166,#ff8f5a,#ff6b6b);transition:width .5s cubic-bezier(.2,.8,.3,1)}
+.record-list{
+  list-style:none;margin:0;padding:2px 4px 2px 0;flex:1 1 auto;min-height:150px;max-height:min(48vh,470px);
+  overflow-y:auto;display:flex;flex-direction:column;gap:8px;scrollbar-width:thin;scrollbar-color:rgba(255,209,102,.45) transparent;
+}
+.record-list::-webkit-scrollbar{width:6px}
+.record-list::-webkit-scrollbar-thumb{background:rgba(255,209,102,.4);border-radius:999px}
+.record-list::-webkit-scrollbar-track{background:transparent}
+.record{
+  display:flex;align-items:center;gap:12px;padding:9px 11px;border-radius:16px;
+  background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.07);
+}
+.record.latest{background:linear-gradient(135deg,rgba(255,209,102,.16),rgba(255,143,90,.08));border-color:rgba(255,209,102,.42)}
+.record.enter{animation:recordIn .5s cubic-bezier(.2,.9,.3,1.25) both}
+@keyframes recordIn{from{transform:translateX(34px) scale(.9);opacity:0}to{transform:none;opacity:1}}
+.rec-ball{
+  flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;
+  font-weight:900;font-size:1.02rem;line-height:1;position:relative;
+  box-shadow:inset -3px -4px 7px rgba(160,110,50,.22), inset 2px 3px 6px rgba(255,255,255,.85), 0 4px 8px rgba(0,0,0,.3);
+}
+.rec-ball.white{color:#8a4a1f;background:radial-gradient(circle at 34% 28%, #ffffff 0%, #fff8ea 36%, #f5e3c6 76%, #e0c59d 100%)}
+.rec-ball.pink{color:#9c2f4d;background:radial-gradient(circle at 34% 28%, #fff2f5 0%, #ffd3de 38%, #f9a9c0 78%, #e88aa6 100%)}
+.rec-info{flex:1;min-width:0}
+.rec-title{font-weight:900;font-size:1rem;color:#fff8ea;display:flex;align-items:baseline;gap:6px}
+.rec-title small{font-size:.72rem;font-weight:700;color:#ffd98a;letter-spacing:.03em}
+.record.mine{border-color:rgba(47,191,143,.5);background:linear-gradient(135deg,rgba(47,191,143,.15),rgba(47,191,143,.03))}
+.record.mine.latest{background:linear-gradient(135deg,rgba(47,191,143,.22),rgba(255,209,102,.1));border-color:rgba(47,191,143,.7)}
+.rec-mine{font-size:.68rem;font-weight:900;color:#06251c;background:linear-gradient(135deg,#8ff0cf,#2fbf8f);border-radius:999px;padding:1px 7px;letter-spacing:.05em;line-height:1.5}
+.rec-sub{font-size:.78rem;color:var(--muted);margin-top:2px;letter-spacing:.02em}
+.rec-check{
+  flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;
+  background:rgba(47,191,143,.2);color:#7ff0c8;font-size:.8rem;font-weight:900;
+}
+.rec-empty{list-style:none;text-align:center;padding:26px 8px 20px;color:#9fb9c9}
+.rec-empty svg{width:118px;height:auto;display:block;margin:0 auto 10px;opacity:.95}
+.rec-empty p{margin:0;font-weight:800;color:#c9dbe6;font-size:.95rem}
+.rec-empty small{display:block;margin-top:4px;font-size:.8rem;color:#8ea9ba}
+.side-foot{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btn-ghost{
+  padding:10px 8px;border-radius:999px;cursor:pointer;font-weight:800;font-size:.86rem;
+  color:#d7e6ef;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.13);
+  transition:background .2s ease, transform .15s ease, border-color .2s ease;
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;
+}
+.btn-ghost:hover:not(:disabled){background:rgba(255,255,255,.14);transform:translateY(-1px)}
+.btn-ghost.danger{color:#ffb4ad;border-color:rgba(255,120,110,.35)}
+.btn-ghost.danger:hover:not(:disabled){background:rgba(230,57,70,.2);border-color:rgba(255,120,110,.55)}
+.btn-ghost:disabled{opacity:.4;cursor:not-allowed}
+
+.foot-note{max-width:1240px;margin:22px auto 0;padding:0 22px;text-align:center;font-size:.8rem;color:#7f9bac;letter-spacing:.06em}
+
+/* ============ 彈窗與吐司 ============ */
+.modal{
+  position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:20px;
+  background:rgba(2,10,18,.68);backdrop-filter:blur(5px);
+  opacity:0;transition:opacity .2s ease;
+}
+.modal.show{opacity:1}
+.modal-card{
+  width:min(430px,100%);background:linear-gradient(180deg,#10324a,#0b2335);
+  border:1px solid rgba(255,209,102,.4);border-radius:24px;padding:26px 24px 22px;text-align:center;
+  box-shadow:0 30px 70px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.1);
+  transform:translateY(12px) scale(.96);transition:transform .25s cubic-bezier(.2,1.2,.4,1);
+}
+.modal.show .modal-card{transform:none}
+.modal-icon{font-size:2rem;line-height:1;margin-bottom:8px}
+.modal-card h3{margin:0 0 10px;font-size:1.2rem;font-weight:900;color:#ffeccb;letter-spacing:.04em}
+.modal-card p{margin:0;font-size:.93rem;line-height:1.7;color:#c2d6e2}
+.modal-card p b{color:#ffd166}
+.modal-actions{display:flex;gap:10px;margin-top:20px}
+.modal-actions button{
+  flex:1;padding:12px 10px;border-radius:999px;cursor:pointer;font-weight:900;font-size:.95rem;
+  border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.08);color:#dbe9f1;
+  transition:background .2s ease, transform .12s ease, filter .2s ease;
+}
+.modal-actions button:hover{background:rgba(255,255,255,.15);transform:translateY(-1px)}
+.modal-actions button.primary{background:linear-gradient(135deg,#ffb347,#f08a24);color:#3a1c05;border-color:rgba(255,220,150,.7)}
+.modal-actions button.danger{background:linear-gradient(135deg,#ff7a6e,#d62839);color:#fff8ea;border-color:rgba(255,170,160,.6)}
+.modal-actions button.primary:hover,.modal-actions button.danger:hover{filter:brightness(1.07)}
+
+.toast{
+  position:fixed;left:50%;bottom:26px;z-index:90;transform:translate(-50%,24px);
+  background:rgba(5,20,32,.94);color:#ffe9c0;border:1px solid rgba(255,209,102,.5);
+  padding:11px 22px;border-radius:999px;font-weight:800;font-size:.9rem;letter-spacing:.03em;
+  box-shadow:0 14px 34px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .25s ease, transform .25s ease;
+  max-width:calc(100vw - 32px);text-align:center;
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* ============ 響應式 ============ */
+@media(max-width:1040px){
+  .layout{grid-template-columns:minmax(0,1fr);max-width:720px}
+  .sidebar{position:static;max-height:none}
+  .record-list{max-height:340px}
+  .deco{display:none}
+}
+@media(max-width:560px){
+  .page{padding:88px 0 30px}
+  .lights{height:62px}
+  .hero{padding-bottom:18px}
+  .hero-eyebrow{font-size:.74rem;letter-spacing:.18em;padding:6px 14px 6px 18px;gap:7px}
+  .h1-top{letter-spacing:.28em;padding-left:.28em;gap:9px}
+  .h1-top::before,.h1-top::after{width:22px}
+  .layout{padding:0 12px;gap:14px}
+  .stage{padding:16px 12px 16px}
+  .card{border-radius:22px}
+  .sidebar{padding:18px 14px 16px}
+  .btn-primary{padding:14px 26px;font-size:1.05rem}
+  .btn-redraw{padding:12px 18px;font-size:.9rem}
+  .settings{padding:12px 10px;gap:8px}
+  .stat-chip{font-size:.8rem;padding:6px 12px}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important}
+  .steam span{display:none}
+}
+</style>
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+<div class="lights" aria-hidden="true"><svg id="lights" viewBox="0 0 1200 82" preserveAspectRatio="xMidYMid slice"></svg></div>
+
+<!-- 左下角聖誕樹 -->
+<svg class="deco deco-left" viewBox="0 0 230 260" aria-hidden="true">
+  <defs>
+    <linearGradient id="treeGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2bb47e"/><stop offset="1" stop-color="#0d5a46"/></linearGradient>
+  </defs>
+  <ellipse cx="115" cy="246" rx="96" ry="10" fill="#000" opacity=".4"/>
+  <rect x="104" y="196" width="22" height="46" rx="5" fill="#6b3f22"/>
+  <path d="M115 112 L24 206 Q115 222 206 206 Z" fill="url(#treeGrad)"/>
+  <path d="M115 66 L44 162 Q115 176 186 162 Z" fill="url(#treeGrad)"/>
+  <path d="M115 26 L68 120 Q115 132 162 120 Z" fill="url(#treeGrad)"/>
+  <path d="M44 162 Q115 176 186 162" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="5" stroke-linecap="round"/>
+  <path d="M68 120 Q115 132 162 120" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="4.5" stroke-linecap="round"/>
+  <path d="M115 4 l6 14 16 2 -12 11 3 16 -13 -8 -13 8 3 -16 -12 -11 16 -2z" fill="#ffd166"/>
+  <circle cx="95" cy="86" r="5" fill="#ffd166"/><circle cx="130" cy="100" r="5" fill="#ff6b6b"/>
+  <circle cx="82" cy="136" r="6" fill="#ff6b6b"/><circle cx="150" cy="140" r="6" fill="#ffd166"/>
+  <circle cx="118" cy="150" r="5" fill="#7dd3fc"/>
+  <circle cx="70" cy="184" r="6" fill="#ffd166"/><circle cx="120" cy="192" r="6" fill="#ff6b6b"/>
+  <circle cx="165" cy="186" r="6" fill="#7dd3fc"/>
+  <rect x="34" y="206" width="56" height="38" rx="4" fill="#d62839"/>
+  <rect x="58" y="206" width="8" height="38" fill="#ffd166"/>
+  <rect x="34" y="220" width="56" height="8" fill="#ffd166"/>
+  <rect x="152" y="212" width="44" height="32" rx="4" fill="#1f8a70"/>
+  <rect x="170" y="212" width="7" height="32" fill="#fff3d6"/>
+  <rect x="152" y="224" width="44" height="7" fill="#fff3d6"/>
+</svg>
+
+<!-- 右下角雪人 -->
+<svg class="deco deco-right" viewBox="0 0 200 240" aria-hidden="true">
+  <defs>
+    <radialGradient id="snowGrad" cx="36%" cy="30%" r="75%"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#eef5fb"/><stop offset="1" stop-color="#b9cfe2"/></radialGradient>
+    <linearGradient id="hatGrad2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5a5f"/><stop offset="1" stop-color="#b3122a"/></linearGradient>
+  </defs>
+  <ellipse cx="100" cy="226" rx="74" ry="9" fill="#000" opacity=".4"/>
+  <path d="M78 148 L38 118 M38 118 l-10 -9 M38 118 l-13 2 M40 118 l-2 12 M122 148 L162 112 M162 112 l10 -8 M162 112 l12 3 M162 112 l3 11" stroke="#8a5a33" stroke-width="5" stroke-linecap="round" fill="none"/>
+  <circle cx="100" cy="172" r="48" fill="url(#snowGrad)"/>
+  <circle cx="100" cy="112" r="33" fill="url(#snowGrad)"/>
+  <circle cx="100" cy="66" r="26" fill="url(#snowGrad)"/>
+  <path d="M70 92 Q100 108 130 92 L132 104 Q100 122 68 104 Z" fill="#d62839"/>
+  <path d="M124 102 L138 104 L136 138 L122 136 Z" fill="#d62839"/>
+  <path d="M72 48 Q100 34 128 48 Q132 56 124 58 Q100 48 76 58 Q68 56 72 48 Z" fill="#fff"/>
+  <path d="M78 48 Q86 14 120 12 Q116 32 122 50 Q100 42 78 48 Z" fill="url(#hatGrad2)"/>
+  <circle cx="121" cy="12" r="8" fill="#fff"/>
+  <circle cx="90" cy="64" r="3.2" fill="#263238"/><circle cx="110" cy="64" r="3.2" fill="#263238"/>
+  <circle cx="91" cy="63" r="1" fill="#fff"/><circle cx="111" cy="63" r="1" fill="#fff"/>
+  <path d="M100 70 L118 76 L100 80 Z" fill="#f59e0b"/>
+  <circle cx="88" cy="82" r="2" fill="#37474f"/><circle cx="95" cy="87" r="2" fill="#37474f"/><circle cx="105" cy="87" r="2" fill="#37474f"/><circle cx="112" cy="82" r="2" fill="#37474f"/>
+  <circle cx="100" cy="156" r="4" fill="#334155"/><circle cx="100" cy="172" r="4" fill="#334155"/><circle cx="100" cy="188" r="4" fill="#334155"/>
+</svg>
+
+<div class="page">
+  <header class="hero">
+    <div class="hero-eyebrow">
+      <svg class="holly" viewBox="0 0 40 24" aria-hidden="true"><path d="M19 13 C13 4 4 1 2 5 C5 12 12 16 19 13Z" fill="#2f9e6e"/><path d="M21 13 C27 4 36 1 38 5 C35 12 28 16 21 13Z" fill="#2f9e6e"/><circle cx="20" cy="14" r="3.6" fill="#e63946"/><circle cx="16" cy="18" r="3" fill="#d62839"/><circle cx="24" cy="18" r="3" fill="#d62839"/><circle cx="19" cy="13" r="1" fill="#fff" opacity=".6"/></svg>
+      冬至 × 聖誕交換禮物
+      <svg class="holly" viewBox="0 0 40 24" aria-hidden="true"><path d="M19 13 C13 4 4 1 2 5 C5 12 12 16 19 13Z" fill="#2f9e6e"/><path d="M21 13 C27 4 36 1 38 5 C35 12 28 16 21 13Z" fill="#2f9e6e"/><circle cx="20" cy="14" r="3.6" fill="#e63946"/><circle cx="16" cy="18" r="3" fill="#d62839"/><circle cx="24" cy="18" r="3" fill="#d62839"/><circle cx="19" cy="13" r="1" fill="#fff" opacity=".6"/></svg>
+    </div>
+    <h1>
+      <span class="h1-top">師大管樂隊</span>
+      <span class="h1-main">聖誕交換禮物</span>
+    </h1>
+    <p class="hero-sub">撈一顆熱呼呼的湯圓，帶走一份聖誕驚喜 🎁</p>
+  </header>
+
+  <main class="layout">
+    <!-- ============ 抽獎舞台 ============ -->
+    <section class="card stage" aria-label="抽獎區">
+      <div class="stage-top">
+        <div class="stat-chip"><span class="dot gold"></span>剩餘 <b id="leftCount">35</b> 顆</div>
+        <div class="stat-chip"><span class="dot red"></span>已抽出 <b id="drawnCount">0</b> 顆</div>
+        <div class="stat-chip"><span class="dot green"></span>共 <b id="totalCount">35</b> 個獎品</div>
+        <div class="stat-chip sync-chip" id="syncChip" data-status="local" title="雲端同步狀態"><span class="dot sync"></span><span id="syncText">本機模式</span></div>
+      </div>
+
+      <div class="bowl-scene" id="bowlScene">
+        <div class="bowl-rig" id="bowlRig">
+          <svg class="bowl-back" viewBox="0 0 640 450" aria-hidden="true">
+            <defs>
+              <radialGradient id="soupGrad" cx="50%" cy="42%" r="68%">
+                <stop offset="0%" stop-color="#fde8bd"/><stop offset="55%" stop-color="#f0c988"/><stop offset="100%" stop-color="#d9a35d"/>
+              </radialGradient>
+              <linearGradient id="rimGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#ffffff"/><stop offset="55%" stop-color="#f1f5fa"/><stop offset="100%" stop-color="#d6e0ec"/>
+              </linearGradient>
+              <linearGradient id="bodyGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#ffffff"/><stop offset="45%" stop-color="#eef4fb"/><stop offset="100%" stop-color="#c7d6e8"/>
+              </linearGradient>
+              <linearGradient id="bodyShade" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#14325a" stop-opacity=".2"/><stop offset="24%" stop-color="#ffffff" stop-opacity="0"/><stop offset="72%" stop-color="#ffffff" stop-opacity="0"/><stop offset="100%" stop-color="#14325a" stop-opacity=".24"/>
+              </linearGradient>
+              <filter id="softBlur" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="9"/></filter>
+            </defs>
+            <ellipse cx="320" cy="432" rx="238" ry="15" fill="#000" opacity=".4" filter="url(#softBlur)"/>
+            <path d="M 250 422 L 390 422 L 378 442 Q 320 452 262 442 Z" fill="#b6c7db"/>
+            <path d="M 20 250 C 34 346 132 432 320 432 C 508 432 606 346 620 250 A 300 124 0 0 1 20 250 Z" fill="url(#bodyGrad)"/>
+            <path d="M 20 250 C 34 346 132 432 320 432 C 508 432 606 346 620 250 A 300 124 0 0 1 20 250 Z" fill="url(#bodyShade)"/>
+            <path d="M 52 300 C 92 360 196 398 320 398 C 444 398 548 360 588 300" fill="none" stroke="#6b9bd1" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="0.1 13.5" opacity=".55"/>
+            <g stroke="#6b9bd1" stroke-width="2.4" stroke-linecap="round" opacity=".7" fill="none">
+              <g transform="translate(214 408)"><path d="M0 -7V7M-6 -3.5L6 3.5M-6 3.5L6 -3.5"/></g>
+              <g transform="translate(426 408)"><path d="M0 -7V7M-6 -3.5L6 3.5M-6 3.5L6 -3.5"/></g>
+            </g>
+            <text x="322" y="417" text-anchor="middle" font-weight="900" font-size="25" letter-spacing="5" fill="#c92a3a" style="font-family:'Noto Sans TC','Microsoft JhengHei','PingFang TC',sans-serif">師大管樂隊</text>
+            <ellipse cx="320" cy="250" rx="300" ry="124" fill="url(#rimGrad)" stroke="#ffffff" stroke-opacity=".9" stroke-width="2"/>
+            <ellipse cx="320" cy="250" rx="297" ry="121" fill="none" stroke="#6b9bd1" stroke-width="1.6" opacity=".45"/>
+            <ellipse cx="320" cy="250" rx="289" ry="114" fill="none" stroke="#6b9bd1" stroke-width="4.4" stroke-linecap="round" stroke-dasharray="0.1 13" opacity=".6"/>
+            <ellipse cx="320" cy="253" rx="279" ry="107" fill="url(#soupGrad)"/>
+            <ellipse cx="320" cy="253" rx="277" ry="105" fill="none" stroke="#a8682e" stroke-width="5" opacity=".3"/>
+            <ellipse cx="252" cy="206" rx="112" ry="24" fill="#fff" opacity=".16" transform="rotate(-7 252 206)"/>
+            <circle cx="152" cy="244" r="4" fill="#fff" opacity=".35"/>
+            <circle cx="478" cy="296" r="5" fill="#fff" opacity=".22"/>
+            <circle cx="420" cy="188" r="3" fill="#fff" opacity=".3"/>
+          </svg>
+          <div class="steam" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+          <div class="balls-layer" id="ballsLayer" aria-hidden="true"></div>
+          <svg class="bowl-front" viewBox="0 0 640 450" aria-hidden="true">
+            <path d="M 28 260 A 296 121 0 0 0 612 260" fill="none" stroke="#ffffff" stroke-opacity=".45" stroke-width="2.5" stroke-linecap="round"/>
+          </svg>
+        </div>
+
+        <div class="result-overlay" id="resultOverlay" aria-hidden="true">
+          <div class="result-halo"></div>
+          <div class="big-ball" id="bigBall"><span id="bigBallNum">1</span></div>
+          <div class="result-caption" id="resultCaption" aria-live="polite"></div>
+        </div>
+      </div>
+
+      <div class="mascot" aria-hidden="true">
+        <div class="mascot-bubble">吃湯圓囉！</div>
+        <svg viewBox="0 0 120 136">
+          <defs>
+            <radialGradient id="mBall" cx="36%" cy="30%" r="75%"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#fff6e6"/><stop offset="1" stop-color="#e8cfa8"/></radialGradient>
+            <linearGradient id="mHat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5a5f"/><stop offset="1" stop-color="#b3122a"/></linearGradient>
+          </defs>
+          <ellipse cx="60" cy="128" rx="40" ry="6" fill="#000" opacity=".35"/>
+          <circle cx="60" cy="84" r="38" fill="url(#mBall)"/>
+          <ellipse cx="34" cy="92" rx="7" ry="4.5" fill="#ff9fb2" opacity=".7"/>
+          <ellipse cx="86" cy="92" rx="7" ry="4.5" fill="#ff9fb2" opacity=".7"/>
+          <circle cx="46" cy="82" r="4.2" fill="#4a2a12"/><circle cx="74" cy="82" r="4.2" fill="#4a2a12"/>
+          <circle cx="47.4" cy="80.6" r="1.4" fill="#fff"/><circle cx="75.4" cy="80.6" r="1.4" fill="#fff"/>
+          <path d="M53 91 Q60 98 67 91" fill="none" stroke="#7a3b1a" stroke-width="2.8" stroke-linecap="round"/>
+          <path d="M22 62 Q60 42 98 62 Q100 70 92 70 Q60 56 28 70 Q20 70 22 62 Z" fill="#fff"/>
+          <path d="M30 62 Q38 26 74 14 Q74 40 90 62 Q60 50 30 62 Z" fill="url(#mHat)"/>
+          <circle cx="75" cy="14" r="8.5" fill="#fff"/>
+          <g transform="translate(76 96) rotate(-8)">
+            <rect x="0" y="9" width="30" height="24" rx="4" fill="#d62839"/>
+            <rect x="12" y="9" width="6" height="24" fill="#ffd166"/>
+            <rect x="0" y="17" width="30" height="6" fill="#ffd166"/>
+            <path d="M15 9 q-9 -12 -1 -10 q5 2 1 10 M15 9 q9 -12 1 -10 q-5 2 -1 10" fill="none" stroke="#ffe08a" stroke-width="3" stroke-linecap="round"/>
+          </g>
+          <path d="M22 92 Q8 92 10 102" fill="none" stroke="#e8cfa8" stroke-width="5" stroke-linecap="round"/>
+        </svg>
+      </div>
+
+      <div class="actions">
+        <button id="drawBtn" class="btn btn-primary" type="button">
+          <span class="btn-emoji" aria-hidden="true">🥣</span><span id="drawBtnText">抽一顆湯圓</span>
+        </button>
+        <button id="redrawBtn" class="btn btn-redraw hidden" type="button" title="抽到自己的禮物時，把這個編號放回碗裡重新抽一次">
+          <span class="re-ico" aria-hidden="true">↻</span>抽到自己的禮物？重新抽選
+        </button>
+      </div>
+      <p class="hint" id="hintText">點「抽一顆湯圓」，隨機撈出一個還沒被抽走的編號。</p>
+      <div class="my-draw hidden" id="myDrawCard" aria-live="polite"></div>
+
+      <div class="settings">
+        <span class="settings-label"><span aria-hidden="true">🎁</span>獎品數量</span>
+        <div class="stepper">
+          <button id="minusBtn" class="step-btn" type="button" aria-label="減少獎品數量">−</button>
+          <input id="totalInput" type="number" min="1" max="99" step="1" inputmode="numeric" value="35" aria-label="獎品數量（1～99）" />
+          <button id="plusBtn" class="step-btn" type="button" aria-label="增加獎品數量">＋</button>
+        </div>
+        <button id="applyTotalBtn" class="btn-apply" type="button">套用</button>
+        <span class="settings-note">編號 1～<b id="totalNote">35</b>，調整後碗裡的湯圓會同步增減</span>
+      </div>
+    </section>
+
+    <!-- ============ 右側抽獎紀錄 ============ -->
+    <aside class="card sidebar" aria-label="抽獎紀錄">
+      <div class="side-head">
+        <h2><span aria-hidden="true">🎁</span>抽獎紀錄</h2>
+        <span class="badge" id="drawnBadge">0 / 35</span>
+      </div>
+      <div class="progress" aria-hidden="true"><div class="progress-fill" id="progressFill"></div></div>
+      <ul class="record-list" id="recordList"></ul>
+      <div class="side-foot">
+        <button id="exportBtn" class="btn-ghost" type="button" disabled><span aria-hidden="true">⬇</span>匯出 CSV</button>
+        <button id="clearBtn" class="btn-ghost danger" type="button" disabled><span aria-hidden="true">🗑</span>清空紀錄</button>
+      </div>
+    </aside>
+  </main>
+
+  <p class="foot-note">🎄 師大管樂隊 · 聖誕交換禮物 × 冬至湯圓 🥣</p>
+</div>
+
+<canvas id="fx" aria-hidden="true"></canvas>
+
+<!-- 確認彈窗 -->
+<div class="modal hidden" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal-card">
+    <div class="modal-icon" id="modalIcon" aria-hidden="true">⚠️</div>
+    <h3 id="modalTitle"></h3>
+    <p id="modalMsg"></p>
+    <div class="modal-actions">
+      <button id="modalCancel" type="button">取消</button>
+      <button id="modalOk" type="button">確定</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+'use strict';
+
+/* ================= 基本設定 ================= */
+var STORAGE_KEY = 'ntnu-band-xmas-exchange-draw-v1';
+var DEFAULT_TOTAL = 35;
+var MIN_TOTAL = 1;
+var MAX_TOTAL = 99;
+var SOUP = { cx: 320, cy: 252, rx: 280, ry: 108 };
+var reduceMotion = false;
+try { reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch(e){}
+
+/* ================= 雲端同步設定（Firebase） =================
+ * 多機同步步驟：
+ * 1. 到 https://console.firebase.google.com/ 建立專案（免費 Spark 方案即可）
+ * 2. 專案設定 → 你的應用程式 → 新增網頁應用程式 → 複製「SDK 設定和配置」裡的設定
+ * 3. 把設定值貼到下面 FIREBASE_CONFIG 的引號裡（五個欄位都要填）
+ * 4. 左側「Firestore Database」→ 建立資料庫 → 選「以正式模式啟動」→ 位置選 asia-east1
+ *    → 到「規則」分頁貼上：
+ *      rules_version = '2';
+ *      service cloud.firestore {
+ *        match /databases/{database}/documents {
+ *          match /rooms/{roomId} { allow read, write: if true; }
+ *        }
+ *      }
+ * 留空 = 不連雲端，只存在這台裝置的瀏覽器（原本的模式）。
+ * 細節與注意事項請看 README.md 的「多機同步」章節。
+ */
+var FIREBASE_CONFIG = {
+  apiKey: "AIzaSyDytq6uUUfpTtBdWC7s2KtpajgJMhDKEno",
+  authDomain: "ntnu-band-xmas.firebaseapp.com",
+  projectId: "ntnu-band-xmas",
+  storageBucket: "ntnu-band-xmas.firebasestorage.app",
+  messagingSenderId: "968030993877",
+  appId: "1:968030993877:web:fa98d20f988e4b38e5515c",
+  measurementId: "G-WH0QE2CJ5H"
+};
+var DEFAULT_ROOM_ID = 'main';          // 預設房間；網址加上 ?room=xxx 可切換成另一個房間
+var CLOUD_SDK_VERSION = '13.5.1';      // 使用的 Firebase JS SDK 版本（與 Firebase 主控台提供的一致）
+var CLOUD_SDK_BASE = 'https://www.gstatic.com/firebasejs/' + CLOUD_SDK_VERSION + '/';
+function resolveRoomId(){
+  try {
+    var p = new URLSearchParams(window.location.search).get('room');
+    if (p){
+      p = p.trim().replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
+      if (p) return p;
+    }
+  } catch(e){}
+  return DEFAULT_ROOM_ID;
+}
+var ROOM_ID = resolveRoomId();
+var CLOUD_ENABLED = !!(FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId);
+var PENDING_KEY = STORAGE_KEY + '-pending';
+var MY_KEY = STORAGE_KEY + '-mine';   // 這台裝置自己抽到的編號（只存在本機，不會同步到別台）
+
+/* ================= DOM ================= */
+function $(id){ return document.getElementById(id); }
+var el = {
+  leftCount: $('leftCount'), drawnCount: $('drawnCount'), totalCount: $('totalCount'), totalNote: $('totalNote'),
+  bowlScene: $('bowlScene'), ballsLayer: $('ballsLayer'),
+  overlay: $('resultOverlay'), bigBall: $('bigBall'), bigBallNum: $('bigBallNum'), caption: $('resultCaption'),
+  drawBtn: $('drawBtn'), drawBtnText: $('drawBtnText'), redrawBtn: $('redrawBtn'), hint: $('hintText'),
+  minusBtn: $('minusBtn'), plusBtn: $('plusBtn'), totalInput: $('totalInput'), applyBtn: $('applyTotalBtn'),
+  badge: $('drawnBadge'), progress: $('progressFill'), recordList: $('recordList'),
+  exportBtn: $('exportBtn'), clearBtn: $('clearBtn'),
+  modal: $('modal'), modalTitle: $('modalTitle'), modalMsg: $('modalMsg'), modalOk: $('modalOk'), modalCancel: $('modalCancel'),
+  toast: $('toast'),
+  syncChip: $('syncChip'), syncText: $('syncText'),
+  myDrawCard: $('myDrawCard')
+};
+
+/* ================= 狀態 ================= */
+var state = { total: DEFAULT_TOTAL, records: [], currentNo: null };
+var phase = 'idle';          // 'idle' | 'drawing'（抽獎滾動中）| 'syncing'（等待雲端交易）
+var ballEls = new Map();     // 編號 -> 碗裡的湯圓元素
+var positions = [];          // 每個編號在碗裡的位置（依 total 計算）
+var drawTimer = null;
+var pendingPush = false;     // 離線時的本機變更，等恢復連線要推上雲端
+var commitInFlight = false;  // 本機發起的雲端交易進行中（此時先忽略 onSnapshot，由交易結果統一更新畫面）
+var myDraws = [];            // 這台裝置按過的抽獎 [{ id, no }]，最新在最後；只用來顯示「你在這台抽到」
+
+/* ================= 雲端同步狀態 ================= */
+var cloud = { ready: false, db: null, ref: null, tx: null };
+
+function setSyncStatus(status, text){
+  if (!el.syncChip) return;
+  el.syncChip.dataset.status = status;
+  el.syncText.textContent = text;
+  var tip = '雲端同步：' + text;
+  if (CLOUD_ENABLED) tip += '｜房間：' + ROOM_ID;
+  else tip += '｜尚未設定 Firebase，紀錄只存在這台裝置的瀏覽器';
+  el.syncChip.title = tip;
+}
+function savePending(){
+  try { localStorage.setItem(PENDING_KEY, pendingPush ? '1' : '0'); } catch(e){}
+}
+function markPending(){
+  pendingPush = true;
+  savePending();
+  setSyncStatus('off', '離線・暫存本機');
+}
+
+/* ================= 工具 ================= */
+function randInt(max){
+  if (window.crypto && window.crypto.getRandomValues){
+    var buf = new Uint32Array(1);
+    var limit = Math.floor(4294967296 / max) * max;
+    var v;
+    do { window.crypto.getRandomValues(buf); v = buf[0]; } while (v >= limit);
+    return v % max;
+  }
+  return Math.floor(Math.random() * max);
+}
+function mulberry32(a){
+  return function(){
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    var t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function pad2(n){ return n < 10 ? '0' + n : '' + n; }
+function fmtTime(iso){
+  var d = new Date(iso);
+  if (isNaN(d.getTime())) return '--:--';
+  return pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+}
+function fmtDateTime(d){
+  return d.getFullYear() + '/' + pad2(d.getMonth() + 1) + '/' + pad2(d.getDate()) + ' ' +
+         pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds());
+}
+function fmtDateCompact(d){
+  return '' + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + '_' + pad2(d.getHours()) + pad2(d.getMinutes());
+}
+function remaining(){
+  var drawn = new Set(state.records.map(function(r){ return r.no; }));
+  var out = [];
+  for (var i = 1; i <= state.total; i++) if (!drawn.has(i)) out.push(i);
+  return out;
+}
+function newRecId(){
+  return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8) + Math.random().toString(36).slice(2, 6);
+}
+function cloneRecords(list){
+  return list.map(function(r){ return { id: r.id || '', no: r.no, time: r.time }; });
+}
+
+/* ================= 儲存 ================= */
+function sanitizeState(raw){
+  var total = parseInt(raw && raw.total, 10);
+  if (!isFinite(total)) total = DEFAULT_TOTAL;
+  total = Math.max(MIN_TOTAL, Math.min(MAX_TOTAL, total));
+  var seen = new Set();
+  var recs = [];
+  if (raw && Array.isArray(raw.records)){
+    raw.records.forEach(function(r){
+      var no = r && parseInt(r.no, 10);
+      if (isFinite(no) && no >= 1 && no <= total && !seen.has(no)){
+        seen.add(no);
+        recs.push({
+          id: (r && typeof r.id === 'string') ? r.id.slice(0, 48) : '',
+          no: no,
+          time: typeof r.time === 'string' ? r.time : new Date().toISOString()
+        });
+      }
+    });
+  }
+  return { total: total, records: recs };
+}
+function stateSig(s){
+  return s.total + '|' + s.records.map(function(r){ return r.no + '@' + r.time; }).join(',');
+}
+function save(){
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ total: state.total, records: state.records }));
+  } catch(e){ /* 無痕模式或停用儲存時忽略，仍可在本頁使用 */ }
+}
+function load(){
+  try {
+    var raw = localStorage.getItem(STORAGE_KEY);
+    pendingPush = CLOUD_ENABLED && localStorage.getItem(PENDING_KEY) === '1';
+    if (!raw) return;
+    var s = sanitizeState(JSON.parse(raw));
+    state.total = s.total;
+    state.records = s.records;
+  } catch(e){ /* 資料壞掉就重新開始 */ }
+}
+
+/* ================= 這台裝置自己的抽獎（不同步、只用來提示「你抽到什麼」） ================= */
+function saveMine(){
+  try { localStorage.setItem(MY_KEY, JSON.stringify(myDraws)); } catch(e){}
+}
+function loadMine(){
+  try {
+    var arr = JSON.parse(localStorage.getItem(MY_KEY) || '[]');
+    if (!Array.isArray(arr)){ myDraws = []; return; }
+    myDraws = arr.filter(function(m){
+      return m && typeof m.id === 'string' && m.id && isFinite(parseInt(m.no, 10));
+    }).map(function(m){
+      return { id: m.id.slice(0, 48), no: parseInt(m.no, 10) };
+    }).slice(-60);
+  } catch(e){ myDraws = []; }
+}
+function rememberMyDraw(id, no){
+  if (!id) return;
+  myDraws = myDraws.filter(function(m){ return m.id !== id; });
+  myDraws.push({ id: id, no: no });
+  if (myDraws.length > 60) myDraws = myDraws.slice(-60);
+  saveMine();
+}
+function isMyRecord(rec){
+  if (!rec || !rec.id) return false;
+  for (var i = myDraws.length - 1; i >= 0; i--) if (myDraws[i].id === rec.id) return true;
+  return false;
+}
+// 只留下「還存在於目前紀錄裡」的自己抽獎（被重抽／被清空的就忘掉）
+function pruneMyDraws(){
+  if (!myDraws.length) return;
+  // 雲端模式第一次連線時，本機的紀錄還可能是舊的／空的，先不要清掉自己的紀錄
+  if (CLOUD_ENABLED && !cloud.ready) return;
+  var alive = {};
+  state.records.forEach(function(r){ if (r.id) alive[r.id] = true; });
+  var kept = myDraws.filter(function(m){ return alive[m.id]; });
+  if (kept.length !== myDraws.length){
+    myDraws = kept;
+    saveMine();
+  }
+}
+// 這台裝置最近一次「還有效」的抽獎（用於「你在這台抽到」提示）
+function latestOwnDraw(){
+  var idx = {};
+  state.records.forEach(function(r, i){ if (r.id) idx[r.id] = i; });
+  for (var i = myDraws.length - 1; i >= 0; i--){
+    if (Object.prototype.hasOwnProperty.call(idx, myDraws[i].id)){
+      var r = state.records[idx[myDraws[i].id]];
+      return { no: r.no, time: r.time, index: idx[myDraws[i].id] + 1 };
+    }
+  }
+  return null;
+}
+
+/* ================= 碗裡的湯圓排版 ================= */
+function computePositions(n){
+  // 先找出能容納 n 顆湯圓的最大球徑，並算出每一排最多能放幾顆
+  var rows = null, dChosen = 0;
+  for (var d = 46; d >= 14; d--){
+    var r = d / 2, pad = 7;
+    var stepX = d + Math.max(2.5, d * 0.07);
+    var stepY = stepX * 0.9;
+    var rxm = SOUP.rx - r - pad;
+    var rym = SOUP.ry - r - pad;
+    if (rxm <= 0 || rym <= 0) continue;
+    var rowDefs = [], capacity = 0;
+    for (var y = SOUP.cy - rym; y <= SOUP.cy + rym + 0.001; y += stepY){
+      var t = (y - SOUP.cy) / rym;
+      var half = rxm * Math.sqrt(Math.max(0, 1 - t * t));
+      var cnt = Math.floor((2 * half) / stepX) + 1;
+      if (cnt < 1) continue;
+      rowDefs.push({ y: y, cnt: cnt });
+      capacity += cnt;
+    }
+    if (capacity >= n){ rows = rowDefs; dChosen = d; break; }
+  }
+  if (!rows){
+    // 極端情況的備援：緊密網格
+    var dd = 14, sx = dd + 2, sy = dd + 2;
+    rows = [];
+    for (var yy = SOUP.cy - SOUP.ry + dd / 2 + 4; yy <= SOUP.cy + SOUP.ry - dd / 2 - 4; yy += sy) rows.push({ y: yy, cnt: 99 });
+    dChosen = dd;
+  }
+  // 多出來的空位不要隨機挖洞：一律從「最寬的那一排兩端」收掉，每排保持置中、連續
+  var total = 0;
+  rows.forEach(function(row){ total += row.cnt; });
+  while (total > n){
+    var widest = -1;
+    for (var i = 0; i < rows.length; i++){
+      if (rows[i].cnt <= 0) continue;
+      if (widest === -1 || rows[i].cnt > rows[widest].cnt) widest = i;
+    }
+    if (widest === -1) break;
+    rows[widest].cnt--;
+    total--;
+  }
+  var step = dChosen + Math.max(2.5, dChosen * 0.07);
+  var picked = [];
+  rows.forEach(function(row){
+    if (row.cnt <= 0) return;
+    var startX = SOUP.cx - (row.cnt - 1) * step / 2;
+    for (var k = 0; k < row.cnt; k++) picked.push({ x: startX + k * step, y: row.y, d: dChosen });
+  });
+  // 只加一點點自然的手感晃動，不改變整齊的排列
+  var rnd = mulberry32(n * 7919 + 13);
+  picked.forEach(function(s){
+    s.x += (rnd() - 0.5) * Math.min(2.4, s.d * 0.055);
+    s.y += (rnd() - 0.5) * Math.min(2, s.d * 0.045);
+    s.jx = rnd();
+    s.jd = rnd();
+  });
+  return picked;
+}
+
+// opts.takenNo：剛被抽走的那顆編號，讓它留在碗裡播完「被撈走」的動畫再消失
+// （其他在交易期間被別台裝置抽走的編號則直接從碗裡移除，確保碗裡永遠和紀錄一致）
+function rebuildBowl(opts){
+  opts = opts || {};
+  var keepNo = (typeof opts.takenNo === 'number') ? opts.takenNo : null;
+  positions = computePositions(state.total);
+  ballEls.clear();
+  el.ballsLayer.innerHTML = '';
+  var drawn = new Set(state.records.map(function(r){ return r.no; }));
+  if (keepNo !== null) drawn.delete(keepNo);
+  var frag = document.createDocumentFragment();
+  for (var no = 1; no <= state.total; no++){
+    var p = positions[no - 1];
+    if (!p) continue;
+    var slot = document.createElement('div');
+    slot.className = 'ball-slot';
+    slot.dataset.no = String(no);
+    slot.style.left = (p.x / 6.4).toFixed(2) + '%';
+    slot.style.top = (p.y / 4.5).toFixed(2) + '%';
+    slot.style.width = (p.d / 6.4).toFixed(3) + '%';
+    slot.style.zIndex = String(no);
+    slot.style.setProperty('--bd', (-p.jx * 3.4).toFixed(2) + 's');
+    slot.style.setProperty('--jd', (-p.jd * 0.36).toFixed(2) + 's');
+    var ball = document.createElement('div');
+    ball.className = 'tangyuan ' + (no % 2 === 1 ? 'white' : 'pink');
+    ball.style.fontSize = (p.d * 0.44 / 6.4).toFixed(3) + 'cqw';
+    ball.textContent = String(no);
+    slot.appendChild(ball);
+    if (keepNo !== null && no === keepNo){
+      slot.classList.add('taken');
+      frag.appendChild(slot);
+      (function(node){
+        setTimeout(function(){ if (node.parentNode) node.parentNode.removeChild(node); }, 900);
+      })(slot);
+    } else if (!drawn.has(no)){
+      ballEls.set(no, slot);
+      frag.appendChild(slot);
+    }
+  }
+  el.ballsLayer.appendChild(frag);
+}
+
+/* ================= 畫面渲染 ================= */
+function renderCounts(){
+  var drawnN = state.records.length;
+  var leftN = state.total - drawnN;
+  el.leftCount.textContent = String(leftN);
+  el.drawnCount.textContent = String(drawnN);
+  el.totalCount.textContent = String(state.total);
+  el.totalNote.textContent = String(state.total);
+  el.badge.textContent = drawnN + ' / ' + state.total;
+  el.progress.style.width = (state.total ? (drawnN / state.total * 100) : 0).toFixed(2) + '%';
+}
+function renderAll(opts){
+  opts = opts || {};
+  renderCounts();
+  renderMyDraw();
+  renderRecords(opts.animateLatest);
+  renderControls();
+  syncInput();
+}
+
+var lastOwnKey = '';
+function renderMyDraw(){
+  var card = el.myDrawCard;
+  if (!card) return;
+  pruneMyDraws();
+  var own = latestOwnDraw();
+  card.innerHTML = '';
+  if (!own){
+    card.classList.add('hidden');
+    card.classList.remove('pop');
+    lastOwnKey = '';
+    return;
+  }
+  var key = own.no + '@' + own.index + '@' + own.time;
+  var ico = document.createElement('span');
+  ico.className = 'my-ico'; ico.setAttribute('aria-hidden', 'true'); ico.textContent = '🙋';
+  var label = document.createElement('span');
+  label.className = 'my-label'; label.textContent = '你在這台抽到：編號';
+  var no = document.createElement('b');
+  no.className = 'my-no'; no.textContent = String(own.no);
+  var meta = document.createElement('span');
+  meta.className = 'my-meta'; meta.textContent = '第 ' + own.index + ' 抽・' + fmtTime(own.time);
+  card.appendChild(ico); card.appendChild(label); card.appendChild(no); card.appendChild(meta);
+  card.classList.remove('hidden');
+  if (key !== lastOwnKey){
+    lastOwnKey = key;
+    card.classList.remove('pop');
+    void card.offsetWidth; // 重新觸發彈出動畫
+    card.classList.add('pop');
+  }
+}
+
+function renderRecords(animateLatest){
+  var list = el.recordList;
+  list.innerHTML = '';
+  if (!state.records.length){
+    var empty = document.createElement('li');
+    empty.className = 'rec-empty';
+    empty.innerHTML =
+      '<svg viewBox="0 0 160 110" aria-hidden="true">' +
+        '<ellipse cx="80" cy="100" rx="58" ry="6" fill="#000" opacity=".3"/>' +
+        '<ellipse cx="80" cy="60" rx="62" ry="15" fill="#f5f8fc"/>' +
+        '<ellipse cx="80" cy="60" rx="54" ry="10.5" fill="#f0c988"/>' +
+        '<circle cx="62" cy="50" r="14" fill="#fff8ec"/>' +
+        '<circle cx="99" cy="52" r="12.5" fill="#ffd3de"/>' +
+        '<circle cx="80" cy="43" r="13.5" fill="#fff8ec"/>' +
+        '<path d="M18 60 Q80 78 142 60 Q134 92 80 94 Q26 92 18 60 Z" fill="#e3edf7"/>' +
+        '<path d="M26 66 Q80 84 134 66" fill="none" stroke="#6b9bd1" stroke-width="2" stroke-linecap="round" stroke-dasharray="0.1 8" opacity=".6"/>' +
+        '<path d="M56 26 q4 -8 0 -14 M80 22 q4 -8 0 -14 M104 26 q4 -8 0 -14" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".35"/>' +
+      '</svg>' +
+      '<p>還沒有湯圓被撈起來～</p><small>抽到的編號會記錄在這裡，重新整理也不會消失</small>';
+    list.appendChild(empty);
+    return;
+  }
+  var frag = document.createDocumentFragment();
+  for (var i = state.records.length - 1; i >= 0; i--){
+    var rec = state.records[i];
+    var isLatest = (i === state.records.length - 1);
+    var mine = isMyRecord(rec);
+    var li = document.createElement('li');
+    li.className = 'record' + (mine ? ' mine' : '') + (isLatest ? ' latest' : '') + (isLatest && animateLatest ? ' enter' : '');
+    var ball = document.createElement('span');
+    ball.className = 'rec-ball ' + (rec.no % 2 === 1 ? 'white' : 'pink');
+    ball.textContent = String(rec.no);
+    var info = document.createElement('div');
+    info.className = 'rec-info';
+    var title = document.createElement('div');
+    title.className = 'rec-title';
+    title.appendChild(document.createTextNode('編號 ' + rec.no));
+    var small = document.createElement('small');
+    small.textContent = '第 ' + (i + 1) + ' 抽';
+    title.appendChild(small);
+    if (mine){
+      var tag = document.createElement('span');
+      tag.className = 'rec-mine';
+      tag.textContent = '你';
+      tag.title = '這筆是你在這台裝置抽的';
+      title.appendChild(tag);
+    }
+    var sub = document.createElement('div');
+    sub.className = 'rec-sub';
+    sub.textContent = fmtTime(rec.time) + ' 抽出';
+    info.appendChild(title); info.appendChild(sub);
+    var check = document.createElement('span');
+    check.className = 'rec-check';
+    check.setAttribute('aria-hidden', 'true');
+    check.textContent = '✓';
+    li.appendChild(ball); li.appendChild(info); li.appendChild(check);
+    frag.appendChild(li);
+  }
+  list.appendChild(frag);
+  list.scrollTop = 0;
+}
+
+function renderControls(){
+  var pool = remaining();
+  var drawing = (phase === 'drawing');
+  var syncing = (phase === 'syncing');
+  var busy = drawing || syncing;
+  var hasResult = (state.currentNo !== null);
+  // 抽籤按鈕
+  el.drawBtn.disabled = busy || pool.length === 0;
+  if (drawing) el.drawBtnText.textContent = '湯圓滾滾滾…';
+  else if (syncing) el.drawBtnText.textContent = '重新抽選中…';
+  else if (pool.length === 0) el.drawBtnText.textContent = '全部抽完啦 🎉';
+  else el.drawBtnText.textContent = '抽一顆湯圓';
+  // 重新抽選按鈕（只在最新一筆結果仍有效、且碗裡還有別顆湯圓時出現）
+  var canRedraw = !busy && hasResult && pool.length > 1 && !commitInFlight;
+  el.redrawBtn.classList.toggle('hidden', !canRedraw);
+  // 數量調整
+  el.minusBtn.disabled = busy || state.total <= MIN_TOTAL;
+  el.plusBtn.disabled = busy || state.total >= MAX_TOTAL;
+  el.totalInput.disabled = busy;
+  el.applyBtn.disabled = busy;
+  // 紀錄操作
+  el.exportBtn.disabled = state.records.length === 0;
+  el.clearBtn.disabled = busy || state.records.length === 0;
+  // 提示文字
+  var hint;
+  if (drawing) hint = '湯圓在碗裡滾呀滾……';
+  else if (syncing) hint = '正在和其他裝置確認最新狀況，請稍等……';
+  else if (pool.length === 0) hint = '🎉 全部 ' + state.total + ' 個編號都抽完啦！聖誕快樂、冬至快樂！';
+  else if (hasResult && pool.length === 1) hint = '碗裡只剩這顆湯圓了，沒有其他編號可以重抽，直接抽下一位吧！';
+  else if (hasResult) hint = '如果是自己的禮物，按「重新抽選」會把編號 ' + state.currentNo + ' 放回碗裡再抽一次；不是的話直接抽下一位！';
+  else if (state.records.length === 0) hint = '點「抽一顆湯圓」，隨機撈出一個還沒被抽走的編號。';
+  else hint = '點「抽一顆湯圓」，繼續抽下一個編號！';
+  el.hint.textContent = hint;
+}
+
+function syncInput(){
+  if (document.activeElement !== el.totalInput || phase !== 'idle'){
+    el.totalInput.value = String(state.total);
+  }
+}
+
+/* ================= 結果顯示 ================= */
+function resultCaptionHtml(no, mine){
+  return mine ? ('🎉 <b>你</b>抽到編號 <b>' + no + '</b>！') : ('🎉 抽到編號 <b>' + no + '</b>！');
+}
+function showResultStatic(no, mine){
+  el.bigBallNum.textContent = String(no);
+  el.caption.innerHTML = resultCaptionHtml(no, mine);
+  el.overlay.classList.remove('rolling');
+  el.overlay.classList.add('show', 'reveal');
+  el.overlay.setAttribute('aria-hidden', 'false');
+}
+function hideResult(){
+  el.overlay.classList.remove('show', 'reveal', 'rolling');
+  el.overlay.setAttribute('aria-hidden', 'true');
+}
+
+/* ================= 雲端交易（多機同步） ================= */
+function cloudUsable(){
+  return CLOUD_ENABLED && cloud.ready && !!cloud.tx && !!cloud.ref && !pendingPush;
+}
+function snapExists(snap){
+  return typeof snap.exists === 'function' ? snap.exists() : !!snap.exists;
+}
+function snapState(snap){
+  return snapExists(snap) ? sanitizeState(snap.data()) : { total: state.total, records: [] };
+}
+function txPayload(base){
+  return { total: base.total, records: base.records, updatedAt: Date.now() };
+}
+function isTransientCloudError(err){
+  var code = String((err && (err.code || err.message)) || '');
+  return /unavailable|offline|network|timeout|deadline|cancelled|aborted|internal|unknown|failed to get document|failed-precondition|resource-exhausted/i.test(code) || navigator.onLine === false;
+}
+// 真的離線（而不是雲端一時忙碌）→ 才允許「先存本機、恢復連線後補同步」
+function isDefinitelyOffline(err){
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return true;
+  var text = String((err && err.code) || '') + ' ' + String((err && err.message) || '');
+  return /offline|network error|networkerror/i.test(text);
+}
+// 多人同時操作時，Firestore 可能因為碰撞而要求重試（aborted / unavailable 等）：自動重試幾次
+function cloudRetry(makePromise, triesLeft){
+  return makePromise().catch(function(err){
+    if (triesLeft > 0 && isTransientCloudError(err) && !isDefinitelyOffline(err)){
+      return new Promise(function(resolve){ setTimeout(resolve, 500); }).then(function(){
+        return cloudRetry(makePromise, triesLeft - 1);
+      });
+    }
+    throw err;
+  });
+}
+
+// 抽一顆：交易內重新讀取雲端狀態；若原本想抽的編號已被其他裝置抽走，就從當下還有的湯圓重挑
+function cloudDraw(desiredNo){
+  return cloud.tx.runTransaction(cloud.db, function(tx){
+    return tx.get(cloud.ref).then(function(snap){
+      var base = snapState(snap);
+      var drawn = new Set(base.records.map(function(r){ return r.no; }));
+      var pool = [];
+      for (var i = 1; i <= base.total; i++) if (!drawn.has(i)) pool.push(i);
+      if (!pool.length){
+        tx.set(cloud.ref, txPayload(base));
+        return { ok: false, reason: 'empty', state: base };
+      }
+      var chosen = pool.indexOf(desiredNo) >= 0 ? desiredNo : pool[randInt(pool.length)];
+      var rec = { id: newRecId(), no: chosen, time: new Date().toISOString() };
+      base.records.push(rec);
+      tx.set(cloud.ref, txPayload(base));
+      return { ok: true, no: chosen, time: rec.time, id: rec.id, state: base };
+    });
+  });
+}
+
+// 重新抽選：只有「雲端最新一筆」仍是要重抽的那個編號時才移除，避免兩台裝置互相蓋掉
+function cloudRedraw(expectedNo){
+  return cloud.tx.runTransaction(cloud.db, function(tx){
+    return tx.get(cloud.ref).then(function(snap){
+      var base = snapState(snap);
+      var last = base.records[base.records.length - 1];
+      if (!last || last.no !== expectedNo){
+        tx.set(cloud.ref, txPayload(base));
+        return { ok: false, reason: 'stale', state: base };
+      }
+      if (base.total - base.records.length <= 1){
+        tx.set(cloud.ref, txPayload(base));
+        return { ok: false, reason: 'last-one', state: base };
+      }
+      base.records.pop();
+      tx.set(cloud.ref, txPayload(base));
+      return { ok: true, state: base };
+    });
+  });
+}
+
+// 調整獎品數量
+function cloudSetTotal(n){
+  return cloud.tx.runTransaction(cloud.db, function(tx){
+    return tx.get(cloud.ref).then(function(snap){
+      var base = snapState(snap);
+      base.total = n;
+      base.records = base.records.filter(function(r){ return r.no <= n; });
+      tx.set(cloud.ref, txPayload(base));
+      return { ok: true, state: base };
+    });
+  });
+}
+
+// 清空紀錄
+function cloudClear(){
+  return cloud.tx.runTransaction(cloud.db, function(tx){
+    return tx.get(cloud.ref).then(function(snap){
+      var base = snapState(snap);
+      base.records = [];
+      tx.set(cloud.ref, txPayload(base));
+      return { ok: true, state: base };
+    });
+  });
+}
+
+// 把整份本機狀態推到雲端（第一次建立房間、或離線變更後補同步）
+function pushWholeState(){
+  if (!cloud.tx || !cloud.ref) return;
+  pendingPush = false;
+  savePending();
+  setSyncStatus('pending', '同步中…');
+  cloud.tx.setDoc(cloud.ref, { total: state.total, records: state.records, updatedAt: Date.now() }).then(function(){
+    if (!pendingPush) setSyncStatus('ok', '已同步');
+  }).catch(function(err){
+    console.warn('[cloud] push failed', err);
+    pendingPush = true;
+    savePending();
+    setSyncStatus('off', '離線・暫存本機');
+  });
+}
+
+// 把一份狀態（來自雲端或交易結果）套用到畫面
+function applyServerState(base, opts){
+  opts = opts || {};
+  var prevLen = state.records.length;
+  var prevCurrent = state.currentNo;
+  state.total = base.total;
+  state.records = cloneRecords(base.records);
+  var lastRec = state.records.length ? state.records[state.records.length - 1] : null;
+  var lastNo = lastRec ? lastRec.no : null;
+  save();
+
+  if (phase === 'drawing'){
+    // 正在滾湯圓：只同步資料與右側紀錄，不動滾動中的結果覆蓋層
+    if (lastNo === null) state.currentNo = null;
+    rebuildBowl();
+    renderCounts();
+    renderRecords(state.records.length > prevLen);
+    renderControls();
+    return;
+  }
+
+  state.currentNo = lastNo;
+  rebuildBowl();
+  if (lastNo === null){
+    hideResult();
+  } else if (opts.pop || lastNo !== prevCurrent || state.records.length > prevLen){
+    showResultStatic(lastNo, isMyRecord(lastRec));
+  }
+  renderAll({ animateLatest: state.records.length > prevLen });
+}
+
+// 收到雲端即時更新
+function onCloudSnapshot(snap){
+  if (snap.metadata && snap.metadata.fromCache) return;
+  if (commitInFlight) return; // 本機交易進行中，結果由交易回應統一處理
+  if (!snapExists(snap)){
+    if (!cloud.ready){
+      cloud.ready = true;
+      pushWholeState(); // 第一次使用：用本機狀態建立房間
+    }
+    return;
+  }
+  var remote = sanitizeState(snap.data());
+  if (pendingPush){
+    cloud.ready = true;
+    pushWholeState(); // 離線期間的本機變更優先補推
+    return;
+  }
+  cloud.ready = true;
+  if (stateSig(remote) !== stateSig(state)) applyServerState(remote, { pop: true });
+  setSyncStatus('ok', '已同步');
+}
+
+function initCloud(){
+  if (!CLOUD_ENABLED){ setSyncStatus('local', '本機模式'); return; }
+  setSyncStatus('connecting', '連線中…');
+  Promise.all([
+    import(CLOUD_SDK_BASE + 'firebase-app.js'),
+    import(CLOUD_SDK_BASE + 'firebase-firestore.js')
+  ]).then(function(mods){
+    var app = mods[0].initializeApp(FIREBASE_CONFIG);
+    var fs = mods[1];
+    cloud.db = fs.getFirestore(app);
+    cloud.tx = { runTransaction: fs.runTransaction, setDoc: fs.setDoc };
+    cloud.ref = fs.doc(cloud.db, 'rooms', ROOM_ID);
+    fs.onSnapshot(cloud.ref, onCloudSnapshot, function(err){
+      console.warn('[cloud] snapshot error', err);
+      setSyncStatus('off', '離線・使用本機');
+    });
+    window.addEventListener('online', function(){
+      if (cloud.ready && pendingPush) pushWholeState();
+    });
+    // 離線期間累積的變更：恢復連線後自動補推（失敗會保留 pending，稍後再試）
+    setInterval(function(){
+      if (cloud.ready && pendingPush && navigator.onLine !== false) pushWholeState();
+    }, 6000);
+  }).catch(function(err){
+    console.warn('[cloud] init failed', err);
+    setSyncStatus('error', '雲端載入失敗・使用本機');
+  });
+}
+
+/* ================= 抽獎流程 ================= */
+function startDraw(){
+  if (phase !== 'idle' || commitInFlight) return;
+  var pool = remaining();
+  if (pool.length === 0){ toast('碗裡已經沒有湯圓了！'); return; }
+  var finalNo = pool[randInt(pool.length)];
+  phase = 'drawing';
+  renderControls();
+
+  // 開始滾動
+  el.bowlScene.classList.add('shaking');
+  el.overlay.classList.remove('reveal');
+  el.caption.textContent = '湯圓滾滾滾…';
+  el.overlay.classList.add('show', 'rolling');
+  el.overlay.setAttribute('aria-hidden', 'false');
+
+  var dur = reduceMotion ? 450 : 2250;
+  var start = performance.now();
+  var lastShown = null;
+
+  function step(){
+    var elapsed = performance.now() - start;
+    var t = Math.min(1, elapsed / dur);
+    if (t >= 1){
+      finishDraw(finalNo);
+      return;
+    }
+    var n = pool[randInt(pool.length)];
+    if (pool.length > 1 && n === lastShown) n = pool[(pool.indexOf(n) + 1 + randInt(pool.length - 1)) % pool.length];
+    lastShown = n;
+    el.bigBallNum.textContent = String(n);
+    var delay = reduceMotion ? 45 : (52 + 320 * Math.pow(t, 3.1));
+    drawTimer = setTimeout(step, delay);
+  }
+  step();
+}
+
+// 把實際抽中的編號顯示到畫面（雲端交易成功或本機模式都走這裡）
+function applyLocalDraw(no, serverState, recId){
+  phase = 'idle';
+  commitInFlight = false;
+  if (serverState){
+    state.total = serverState.total;
+    state.records = cloneRecords(serverState.records);
+  }
+  state.currentNo = no;
+  if (recId) rememberMyDraw(recId, no);   // 記住「這台抽到什麼」，之後別人再抽也不會蓋掉
+  save();
+  el.bowlScene.classList.remove('shaking');
+  el.overlay.classList.remove('rolling');
+  el.bigBallNum.textContent = String(no);
+  el.caption.innerHTML = resultCaptionHtml(no, true);
+  void el.bigBall.offsetWidth; // 重新觸發彈出動畫
+  el.overlay.classList.add('show', 'reveal');
+  el.overlay.setAttribute('aria-hidden', 'false');
+  rebuildBowl({ takenNo: no });
+  renderAll({ animateLatest: true });
+  if (CLOUD_ENABLED) setSyncStatus(pendingPush ? 'off' : 'ok', pendingPush ? '離線・暫存本機' : '已同步');
+
+  if (!reduceMotion){
+    var rect = el.bigBall.getBoundingClientRect();
+    var cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
+    setTimeout(function(){ burstConfetti(cx, cy); }, 110);
+  }
+}
+
+function localFinishDraw(desiredNo, markPendingFlag){
+  var pool = remaining();
+  if (!pool.length){
+    phase = 'idle';
+    commitInFlight = false;
+    el.bowlScene.classList.remove('shaking');
+    toast('碗裡已經沒有湯圓了！');
+    renderAll();
+    return;
+  }
+  var chosen = pool.indexOf(desiredNo) >= 0 ? desiredNo : pool[randInt(pool.length)];
+  var rec = { id: newRecId(), no: chosen, time: new Date().toISOString() };
+  state.records.push(rec);
+  if (markPendingFlag) markPending();
+  applyLocalDraw(chosen, null, rec.id);
+}
+
+function finishDraw(finalNo){
+  clearTimeout(drawTimer); drawTimer = null;
+
+  if (cloudUsable()){
+    commitInFlight = true;
+    setSyncStatus('pending', '同步中…');
+    cloudRetry(function(){ return cloudDraw(finalNo); }, 2).then(function(res){
+      if (!res || !res.ok){
+        commitInFlight = false;
+        phase = 'idle';
+        el.bowlScene.classList.remove('shaking');
+        toast('慢了一步，碗裡的湯圓剛剛被抽完了！');
+        if (res && res.state) applyServerState(res.state, { pop: false });
+        else renderAll();
+        if (!pendingPush) setSyncStatus('ok', '已同步');
+        return;
+      }
+      applyLocalDraw(res.no, res.state, res.id);
+    }).catch(function(err){
+      console.warn('[cloud] draw failed', err);
+      commitInFlight = false;
+      if (isTransientCloudError(err) && isDefinitelyOffline(err)){
+        // 真的離線：先存本機，恢復連線後自動補同步
+        localFinishDraw(finalNo, true);
+        return;
+      }
+      // 連線不穩、雲端忙碌或設定錯誤：這次不成立，避免各裝置的紀錄分岔
+      phase = 'idle';
+      el.bowlScene.classList.remove('shaking');
+      var prevRec = state.records.length ? state.records[state.records.length - 1] : null;
+      if (prevRec) showResultStatic(prevRec.no, isMyRecord(prevRec));
+      else hideResult();
+      renderAll();
+      if (isTransientCloudError(err)){
+        setSyncStatus('ok', '已同步');
+        toast('雲端現在比較忙碌，這次抽獎沒有成立，請再按一次「抽一顆湯圓」');
+      } else {
+        setSyncStatus('error', '同步失敗・請檢查設定');
+        toast('雲端寫入失敗，這次抽獎沒有成立，請看同步狀態或重新整理');
+      }
+    });
+    return;
+  }
+
+  localFinishDraw(finalNo, CLOUD_ENABLED);
+}
+
+function handleRedraw(){
+  if (phase !== 'idle' || state.currentNo === null || commitInFlight) return;
+  var expected = state.currentNo;
+  var pool = remaining();
+  if (pool.length <= 1){
+    toast('碗裡只剩這顆湯圓，沒有其他編號可以重抽了！');
+    return;
+  }
+  var last = state.records[state.records.length - 1];
+  if (!last || last.no !== expected) return;
+
+  if (cloudUsable()){
+    commitInFlight = true;
+    phase = 'syncing';
+    renderControls();
+    setSyncStatus('pending', '同步中…');
+    cloudRetry(function(){ return cloudRedraw(expected); }, 2).then(function(res){
+      commitInFlight = false;
+      phase = 'idle';
+      if (!res || !res.ok){
+        if (res && res.state) applyServerState(res.state, { pop: false });
+        else renderAll();
+        if (!pendingPush) setSyncStatus('ok', '已同步');
+        if (res && res.reason === 'last-one') toast('碗裡只剩這顆湯圓，沒有其他編號可以重抽了！');
+        else toast('已經有其他裝置更新紀錄了，請看最新結果再操作！');
+        return;
+      }
+      // 先把剛才的編號放回碗裡，再立刻重新抽
+      state.total = res.state.total;
+      state.records = cloneRecords(res.state.records);
+      state.currentNo = null;
+      save();
+      hideResult();
+      rebuildBowl();
+      renderAll();
+      setSyncStatus('ok', '已同步');
+      startDraw();
+    }).catch(function(err){
+      console.warn('[cloud] redraw failed', err);
+      commitInFlight = false;
+      phase = 'idle';
+      if (isTransientCloudError(err) && isDefinitelyOffline(err)){
+        localRedraw();
+        return;
+      }
+      var backRec = state.records.length ? state.records[state.records.length - 1] : null;
+      if (backRec) showResultStatic(backRec.no, isMyRecord(backRec));
+      else hideResult();
+      renderAll();
+      if (isTransientCloudError(err)){
+        setSyncStatus('ok', '已同步');
+        toast('雲端現在比較忙碌，這次重抽沒有成立，請再按一次「重新抽選」');
+      } else {
+        setSyncStatus('error', '同步失敗・請檢查設定');
+        toast('雲端同步失敗，請稍後再試');
+      }
+    });
+    return;
+  }
+  localRedraw();
+}
+
+// 本機模式（或離線時）的重新抽選：把剛才的編號放回碗裡、移除最新一筆紀錄，然後立刻重新抽
+function localRedraw(){
+  if (state.currentNo === null) return;
+  if (remaining().length <= 1){
+    toast('碗裡只剩這顆湯圓，沒有其他編號可以重抽了！');
+    return;
+  }
+  var last = state.records[state.records.length - 1];
+  if (!last || last.no !== state.currentNo) return;
+  state.records.pop();
+  state.currentNo = null;
+  if (CLOUD_ENABLED) markPending();
+  save();
+  hideResult();
+  rebuildBowl();
+  renderAll();
+  startDraw();
+}
+
+/* ================= 獎品數量調整 ================= */
+function localSetTotal(n){
+  var oldTotal = state.total;
+  var base = { total: n, records: state.records.filter(function(r){ return r.no <= n; }) };
+  if (CLOUD_ENABLED) markPending();
+  applyServerState(base, { pop: false });
+  if (oldTotal !== n) toast('已調整為 ' + n + ' 個獎品（編號 1～' + n + '）');
+}
+
+function doSetTotal(n){
+  if (phase !== 'idle' || commitInFlight){
+    el.totalInput.value = String(state.total);
+    return;
+  }
+  if (cloudUsable()){
+    commitInFlight = true;
+    phase = 'syncing';
+    renderControls();
+    setSyncStatus('pending', '同步中…');
+    cloudRetry(function(){ return cloudSetTotal(n); }, 2).then(function(res){
+      commitInFlight = false;
+      phase = 'idle';
+      applyServerState(res.state, { pop: false });
+      setSyncStatus('ok', '已同步');
+      toast('已調整為 ' + n + ' 個獎品（編號 1～' + n + '）');
+    }).catch(function(err){
+      console.warn('[cloud] setTotal failed', err);
+      commitInFlight = false;
+      phase = 'idle';
+      if (isTransientCloudError(err) && isDefinitelyOffline(err)){
+        localSetTotal(n);
+        toast('目前離線，已先調整為 ' + n + ' 個，恢復連線後會自動同步');
+        return;
+      }
+      renderAll();
+      syncInput();
+      if (isTransientCloudError(err)){
+        setSyncStatus('ok', '已同步');
+        toast('雲端現在比較忙碌，數量沒有變更，請再試一次');
+      } else {
+        setSyncStatus('error', '同步失敗・請檢查設定');
+        toast('雲端同步失敗，數量沒有變更');
+      }
+    });
+    return;
+  }
+  localSetTotal(n);
+}
+
+function applyTotal(raw){
+  if (phase !== 'idle' || modalResolve || commitInFlight) return;
+  var n = Number(raw);
+  if (raw === '' || raw === null || !isFinite(n) || Math.floor(n) !== n || n < MIN_TOTAL || n > MAX_TOTAL){
+    toast('數量請輸入 ' + MIN_TOTAL + '～' + MAX_TOTAL + ' 的整數');
+    el.totalInput.value = String(state.total);
+    return;
+  }
+  if (n === state.total){ el.totalInput.value = String(state.total); return; }
+  var removed = state.records.filter(function(r){ return r.no > n; });
+  if (removed.length > 0){
+    var msg = '改成 <b>' + n + '</b> 個會移除編號 ' + (n + 1) + '～' + state.total +
+              '，其中 <b>' + removed.length + '</b> 筆抽獎紀錄也會一起刪除，且無法復原。';
+    confirmModal({ title: '要調降獎品數量嗎？', message: msg, okLabel: '確定調整', danger: true }).then(function(ok){
+      if (ok) doSetTotal(n);
+      else el.totalInput.value = String(state.total);
+    });
+    return;
+  }
+  doSetTotal(n);
+}
+
+/* ================= 清空與匯出 ================= */
+function localClear(){
+  if (CLOUD_ENABLED) markPending();
+  myDraws = [];
+  saveMine();
+  applyServerState({ total: state.total, records: [] }, { pop: false });
+}
+
+function handleClear(){
+  if (modalResolve || phase !== 'idle' || commitInFlight) return;
+  if (!state.records.length){ toast('目前沒有紀錄可以清空'); return; }
+  var msg = '這會刪除全部 <b>' + state.records.length + '</b> 筆抽獎紀錄，並把編號 1～' + state.total +
+            ' 的湯圓全部放回碗裡（獎品數量不變）。';
+  confirmModal({ title: '要清空全部紀錄嗎？', message: msg, okLabel: '清空紀錄', danger: true }).then(function(ok){
+    if (!ok) return;
+    if (phase !== 'idle' || commitInFlight) return;
+    if (cloudUsable()){
+      commitInFlight = true;
+      phase = 'syncing';
+      renderControls();
+      setSyncStatus('pending', '同步中…');
+      cloudRetry(function(){ return cloudClear(); }, 2).then(function(res){
+        commitInFlight = false;
+        phase = 'idle';
+        applyServerState(res.state, { pop: false });
+        setSyncStatus('ok', '已同步');
+        toast('已清空，所有湯圓都回到碗裡囉！');
+      }).catch(function(err){
+        console.warn('[cloud] clear failed', err);
+        commitInFlight = false;
+        phase = 'idle';
+        if (isTransientCloudError(err) && isDefinitelyOffline(err)){
+          localClear();
+          toast('目前離線，已先清空本機，恢復連線後會自動同步');
+          return;
+        }
+        renderAll();
+        if (isTransientCloudError(err)){
+          setSyncStatus('ok', '已同步');
+          toast('雲端現在比較忙碌，紀錄沒有被清空，請再試一次');
+        } else {
+          setSyncStatus('error', '同步失敗・請檢查設定');
+          toast('雲端同步失敗，紀錄沒有被清空');
+        }
+      });
+      return;
+    }
+    localClear();
+    toast('已清空，所有湯圓都回到碗裡囉！');
+  });
+}
+
+function exportCsv(){
+  if (!state.records.length){ toast('目前沒有紀錄可以匯出'); return; }
+  var rows = [['抽獎順序', '抽出編號', '抽出時間']];
+  state.records.forEach(function(r, i){
+    var d = new Date(r.time);
+    rows.push([i + 1, r.no, isNaN(d.getTime()) ? '' : fmtDateTime(d)]);
+  });
+  var csv = '\uFEFF' + rows.map(function(row){
+    return row.map(function(v){ return '"' + String(v).replace(/"/g, '""') + '"'; }).join(',');
+  }).join('\r\n');
+  var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = '師大管樂隊聖誕交換禮物_抽獎紀錄_' + fmtDateCompact(new Date()) + '.csv';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 1500);
+  toast('已匯出 CSV 紀錄！');
+}
+
+/* ================= 吐司提示 ================= */
+var toastTimer = null;
+function toast(msg){
+  el.toast.textContent = msg;
+  el.toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ el.toast.classList.remove('show'); }, 2600);
+}
+
+/* ================= 確認彈窗 ================= */
+var modalResolve = null;
+var modalHideTimer = null;
+function confirmModal(opts){
+  return new Promise(function(resolve){
+    modalResolve = resolve;
+    el.modalTitle.textContent = opts.title || '請確認';
+    el.modalMsg.innerHTML = opts.message || '';
+    el.modalOk.textContent = opts.okLabel || '確定';
+    el.modalCancel.textContent = opts.cancelLabel || '取消';
+    el.modalOk.className = opts.danger ? 'danger' : 'primary';
+    clearTimeout(modalHideTimer);
+    el.modal.classList.remove('hidden');
+    requestAnimationFrame(function(){ el.modal.classList.add('show'); });
+    setTimeout(function(){ try { el.modalOk.focus(); } catch(e){} }, 40);
+  });
+}
+function closeModal(result){
+  el.modal.classList.remove('show');
+  clearTimeout(modalHideTimer);
+  modalHideTimer = setTimeout(function(){ el.modal.classList.add('hidden'); }, 220);
+  var r = modalResolve;
+  modalResolve = null;
+  if (r) r(result);
+}
+el.modalOk.addEventListener('click', function(){ closeModal(true); });
+el.modalCancel.addEventListener('click', function(){ closeModal(false); });
+el.modal.addEventListener('click', function(e){ if (e.target === el.modal) closeModal(false); });
+document.addEventListener('keydown', function(e){
+  if (el.modal.classList.contains('hidden')) return;
+  if (e.key === 'Escape'){ e.preventDefault(); closeModal(false); }
+});
+
+/* ================= 彩帶特效 ================= */
+var fxCanvas = $('fx'), fx = fxCanvas.getContext('2d');
+var particles = [], fxRunning = false, fxW = 0, fxH = 0, fxDpr = 1;
+function sizeFx(){
+  fxDpr = Math.min(window.devicePixelRatio || 1, 2);
+  fxW = window.innerWidth; fxH = window.innerHeight;
+  fxCanvas.width = Math.round(fxW * fxDpr);
+  fxCanvas.height = Math.round(fxH * fxDpr);
+  fx.setTransform(fxDpr, 0, 0, fxDpr, 0, 0);
+}
+window.addEventListener('resize', sizeFx);
+sizeFx();
+var CONF_COLORS = ['#ffd166','#ef476f','#06d6a0','#4cc9f0','#ffffff','#ff9f1c','#f78fb3','#ffe08a'];
+function burstConfetti(x, y){
+  for (var i = 0; i < 120; i++){
+    var angle = Math.random() * Math.PI * 2;
+    var speed = 3.5 + Math.random() * 11;
+    particles.push({
+      x: x, y: y,
+      vx: Math.cos(angle) * speed * (0.75 + Math.random() * 0.5),
+      vy: Math.sin(angle) * speed - 5.2,
+      g: 0.26 + Math.random() * 0.12,
+      w: 5 + Math.random() * 6, h: 7 + Math.random() * 8,
+      color: CONF_COLORS[Math.floor(Math.random() * CONF_COLORS.length)],
+      rot: Math.random() * Math.PI, vr: (Math.random() - 0.5) * 0.32,
+      life: 0, ttl: 95 + Math.floor(Math.random() * 55),
+      shape: Math.random() < 0.25 ? 'circle' : 'rect',
+      drift: (Math.random() - 0.5) * 0.06
+    });
+  }
+  if (!fxRunning){ fxRunning = true; requestAnimationFrame(fxLoop); }
+}
+function fxLoop(){
+  fx.clearRect(0, 0, fxW, fxH);
+  for (var i = particles.length - 1; i >= 0; i--){
+    var p = particles[i];
+    p.life++;
+    p.vy += p.g; p.vx += p.drift; p.vx *= 0.992; p.vy *= 0.992;
+    p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+    if (p.life > p.ttl + 2 || p.y > fxH + 40){ particles.splice(i, 1); continue; }
+    var alpha = Math.max(0, 1 - Math.max(0, p.life - (p.ttl - 30)) / 30);
+    fx.save();
+    fx.globalAlpha = alpha;
+    fx.translate(p.x, p.y);
+    fx.rotate(p.rot);
+    fx.fillStyle = p.color;
+    if (p.shape === 'circle'){
+      fx.beginPath(); fx.arc(0, 0, p.w / 2, 0, Math.PI * 2); fx.fill();
+    } else {
+      fx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * (0.55 + 0.45 * Math.abs(Math.sin(p.life * 0.18 + p.rot))));
+    }
+    fx.restore();
+  }
+  if (particles.length){ requestAnimationFrame(fxLoop); }
+  else { fxRunning = false; fx.clearRect(0, 0, fxW, fxH); }
+}
+
+/* ================= 飄雪 ================= */
+var snowCanvas = $('snow'), sc = snowCanvas.getContext('2d');
+var flakes = [], sW = 0, sH = 0, sDpr = 1;
+function makeFlake(initial){
+  var r = 1 + Math.random() * 2.6;
+  return {
+    x: Math.random() * sW,
+    y: initial ? Math.random() * sH : -12,
+    r: r,
+    vy: 0.35 + r * 0.3,
+    vx: (Math.random() - 0.5) * 0.35,
+    sway: Math.random() * Math.PI * 2,
+    swaySpeed: 0.008 + Math.random() * 0.014,
+    alpha: 0.3 + Math.random() * 0.55
+  };
+}
+function sizeSnow(){
+  sDpr = Math.min(window.devicePixelRatio || 1, 2);
+  sW = window.innerWidth; sH = window.innerHeight;
+  snowCanvas.width = Math.round(sW * sDpr);
+  snowCanvas.height = Math.round(sH * sDpr);
+  sc.setTransform(sDpr, 0, 0, sDpr, 0, 0);
+  var count = Math.round(Math.min(95, sW / 15));
+  flakes = [];
+  for (var i = 0; i < count; i++) flakes.push(makeFlake(true));
+}
+function snowLoop(){
+  sc.clearRect(0, 0, sW, sH);
+  for (var i = 0; i < flakes.length; i++){
+    var f = flakes[i];
+    f.sway += f.swaySpeed;
+    f.y += f.vy;
+    f.x += f.vx + Math.sin(f.sway) * 0.4;
+    if (f.y > sH + 14){ flakes[i] = makeFlake(false); continue; }
+    if (f.x < -16) f.x = sW + 16;
+    else if (f.x > sW + 16) f.x = -16;
+    sc.beginPath();
+    sc.fillStyle = 'rgba(255,255,255,' + f.alpha.toFixed(3) + ')';
+    sc.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+    sc.fill();
+  }
+  requestAnimationFrame(snowLoop);
+}
+if (!reduceMotion){
+  sizeSnow();
+  window.addEventListener('resize', sizeSnow);
+  requestAnimationFrame(snowLoop);
+}
+
+/* ================= 聖誕燈串 ================= */
+(function buildLights(){
+  var svg = $('lights');
+  if (!svg) return;
+  var ns = 'http://www.w3.org/2000/svg';
+  var colors = ['#ff5a5a','#ffd166','#6ee7b7','#7dd3fc','#c4b5fd','#fb923c'];
+  var segs = 4, x0 = 0, x1 = 1200, sag = 62, top = 6;
+  var d = 'M 0 ' + top;
+  for (var s = 0; s < segs; s++){
+    var ax = x0 + (x1 - x0) * s / segs, bx = x0 + (x1 - x0) * (s + 1) / segs;
+    d += ' Q ' + ((ax + bx) / 2).toFixed(1) + ' ' + (top + sag) + ' ' + bx.toFixed(1) + ' ' + top;
+  }
+  var wire = document.createElementNS(ns, 'path');
+  wire.setAttribute('d', d);
+  wire.setAttribute('fill', 'none');
+  wire.setAttribute('stroke', '#9fb7c9');
+  wire.setAttribute('stroke-opacity', '.55');
+  wire.setAttribute('stroke-width', '2.4');
+  svg.appendChild(wire);
+  var idx = 0;
+  for (var sg = 0; sg < segs; sg++){
+    var sx = x0 + (x1 - x0) * sg / segs, ex = x0 + (x1 - x0) * (sg + 1) / segs, mx = (sx + ex) / 2;
+    for (var k = 1; k <= 6; k++){
+      var t = k / 7;
+      var px = (1 - t) * (1 - t) * sx + 2 * (1 - t) * t * mx + t * t * ex;
+      var py = (1 - t) * (1 - t) * top + 2 * (1 - t) * t * (top + sag) + t * t * top;
+      var c = colors[idx % colors.length];
+      var line = document.createElementNS(ns, 'line');
+      line.setAttribute('x1', px.toFixed(1)); line.setAttribute('y1', (py + 1).toFixed(1));
+      line.setAttribute('x2', px.toFixed(1)); line.setAttribute('y2', (py + 9).toFixed(1));
+      line.setAttribute('stroke', '#cbd5e1'); line.setAttribute('stroke-width', '2'); line.setAttribute('stroke-opacity', '.55');
+      svg.appendChild(line);
+      var halo = document.createElementNS(ns, 'circle');
+      halo.setAttribute('cx', px.toFixed(1)); halo.setAttribute('cy', (py + 17).toFixed(1)); halo.setAttribute('r', '15');
+      halo.setAttribute('fill', c); halo.setAttribute('opacity', '.28'); halo.setAttribute('class', 'bulb-halo');
+      halo.style.animationDelay = (-(idx * 0.23)).toFixed(2) + 's';
+      svg.appendChild(halo);
+      var bulb = document.createElementNS(ns, 'ellipse');
+      bulb.setAttribute('cx', px.toFixed(1)); bulb.setAttribute('cy', (py + 17).toFixed(1));
+      bulb.setAttribute('rx', '7.2'); bulb.setAttribute('ry', '9'); bulb.setAttribute('fill', c);
+      svg.appendChild(bulb);
+      var shine = document.createElementNS(ns, 'ellipse');
+      shine.setAttribute('cx', (px - 2.2).toFixed(1)); shine.setAttribute('cy', (py + 14).toFixed(1));
+      shine.setAttribute('rx', '2.2'); shine.setAttribute('ry', '3'); shine.setAttribute('fill', '#fff'); shine.setAttribute('opacity', '.65');
+      svg.appendChild(shine);
+      idx++;
+    }
+  }
+})();
+
+/* ================= 事件綁定 ================= */
+el.drawBtn.addEventListener('click', function(){ if (!modalResolve) startDraw(); });
+el.redrawBtn.addEventListener('click', function(){ if (!modalResolve) handleRedraw(); });
+el.minusBtn.addEventListener('click', function(){ if (!modalResolve) applyTotal(state.total - 1); });
+el.plusBtn.addEventListener('click', function(){ if (!modalResolve) applyTotal(state.total + 1); });
+el.applyBtn.addEventListener('click', function(){ applyTotal(String(el.totalInput.value).trim()); });
+el.totalInput.addEventListener('keydown', function(e){
+  if (e.key === 'Enter'){ e.preventDefault(); el.totalInput.blur(); }
+});
+el.totalInput.addEventListener('change', function(){
+  var v = String(el.totalInput.value).trim();
+  if (v !== String(state.total)) applyTotal(v);
+});
+el.exportBtn.addEventListener('click', exportCsv);
+el.clearBtn.addEventListener('click', handleClear);
+
+/* ================= 初始化 ================= */
+function init(){
+  load();
+  loadMine();
+  state.currentNo = state.records.length ? state.records[state.records.length - 1].no : null;
+  rebuildBowl();
+  renderAll();
+  if (state.currentNo !== null){
+    var initRec = state.records[state.records.length - 1];
+    showResultStatic(state.currentNo, isMyRecord(initRec));
+  } else hideResult();
+  initCloud();
+
+  // 吉祥物台詞輪播
+  var bubble = document.querySelector('.mascot-bubble');
+  if (bubble){
+    var lines = ['吃湯圓囉！', '抽我抽我！', '聖誕快樂 🎄', '冬至平安 🥣'];
+    var li = 0;
+    setInterval(function(){ li = (li + 1) % lines.length; bubble.textContent = lines[li]; }, 4200);
+  }
+}
+init();
+})();
+</script>
+</body>
+</html>
